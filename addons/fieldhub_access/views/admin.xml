@@ -1,0 +1,176 @@
+<odoo>
+<menuitem id="root" name="FieldHub" sequence="1" groups="group_master,group_company_admin"/>
+  <record id="workspace_list" model="ir.ui.view">
+    <field name="name">fieldhub.workspace.list</field>
+    <field name="model">fieldhub.workspace</field>
+    <field name="arch" type="xml">
+        <list>            <field name="name"/>
+            <field name="company_id" readonly="id != False"/>
+            <field name="admin_ids" widget="many2many_tags" options="{&apos;no_create&apos;: True}"/>
+            <field name="plan"/>
+            <field name="valid_until"/>
+            <field name="enabled"/>
+</list>
+    </field>
+  </record>
+  <record id="workspace_form" model="ir.ui.view">
+    <field name="name">fieldhub.workspace.form</field>
+    <field name="model">fieldhub.workspace</field>
+    <field name="arch" type="xml">
+        <form><sheet><group>
+            <field name="name"/>
+            <field name="company_id" readonly="id != False"/>
+            <field name="admin_ids" widget="many2many_tags" options="{&apos;no_create&apos;: True}"/>
+            <field name="plan"/>
+            <field name="valid_until"/>
+            <field name="enabled"/>
+</group></sheet></form>
+    </field>
+  </record>
+  <record id="workspace_action" model="ir.actions.act_window">
+    <field name="name">Companies</field>
+    <field name="res_model">fieldhub.workspace</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="workspace_menu" parent="root" action="workspace_action" sequence="1"/>
+  <record id="secure_project_list" model="ir.ui.view">
+    <field name="name">fieldhub.secure.project.list</field>
+    <field name="model">fieldhub.secure.project</field>
+    <field name="arch" type="xml">
+        <list>            <field name="workspace_id" readonly="id != False"/>
+            <field name="native_id" readonly="id != False"/>
+            <field name="name"/>
+</list>
+    </field>
+  </record>
+  <record id="secure_project_form" model="ir.ui.view">
+    <field name="name">fieldhub.secure.project.form</field>
+    <field name="model">fieldhub.secure.project</field>
+    <field name="arch" type="xml">
+        <form><sheet><group>
+            <field name="workspace_id" readonly="id != False"/>
+            <field name="native_id" readonly="id != False"/>
+            <field name="name"/>
+</group></sheet></form>
+    </field>
+  </record>
+  <record id="secure_project_action" model="ir.actions.act_window">
+    <field name="name">Projects</field>
+    <field name="res_model">fieldhub.secure.project</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="secure_project_menu" parent="root" action="secure_project_action" sequence="2"/>
+  <record id="work_package_list" model="ir.ui.view">
+    <field name="name">fieldhub.work.package.list</field>
+    <field name="model">fieldhub.work.package</field>
+    <field name="arch" type="xml">
+        <list>            <field name="project_id" readonly="id != False"/>
+            <field name="name"/>
+            <field name="threshold"/>
+</list>
+    </field>
+  </record>
+  <record id="work_package_form" model="ir.ui.view">
+    <field name="name">fieldhub.work.package.form</field>
+    <field name="model">fieldhub.work.package</field>
+    <field name="arch" type="xml">
+        <form><sheet><group>
+            <field name="project_id" readonly="id != False"/>
+            <field name="name"/>
+            <field name="brief"/>
+            <field name="threshold"/>
+</group></sheet></form>
+    </field>
+  </record>
+  <record id="work_package_action" model="ir.actions.act_window">
+    <field name="name">Work packages</field>
+    <field name="res_model">fieldhub.work.package</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="work_package_menu" parent="root" action="work_package_action" sequence="3"/>
+  <record id="invitation_list" model="ir.ui.view">
+    <field name="name">fieldhub.invitation.list</field>
+    <field name="model">fieldhub.invitation</field>
+    <field name="arch" type="xml">
+        <list>            <field name="email"/>
+            <field name="project_id" readonly="id != False"/>
+            <field name="role"/>
+            <field name="authority_level"/>
+            <field name="package_ids" widget="many2many_tags" options="{&apos;no_create&apos;: True}" domain="[(&apos;project_id&apos;,&apos;=&apos;,project_id)]"/>
+            <field name="delegated"/>
+            <field name="access_until"/>
+            <field name="expires_at"/>
+            <field name="consumed"/>
+</list>
+    </field>
+  </record>
+  <record id="invitation_form" model="ir.ui.view">
+    <field name="name">fieldhub.invitation.form</field>
+    <field name="model">fieldhub.invitation</field>
+    <field name="arch" type="xml">
+        <form><header>
+              <button name="action_send" type="object" string="Email invitation" class="btn-primary" invisible="consumed"/>
+              <button name="action_cancel" type="object" string="Cancel invitation" invisible="consumed"/>
+            </header><sheet><group>
+            <field name="email"/>
+            <field name="project_id" readonly="id != False"/>
+            <field name="role"/>
+            <field name="authority_level"/>
+            <field name="package_ids" widget="many2many_tags" options="{&apos;no_create&apos;: True}" domain="[(&apos;project_id&apos;,&apos;=&apos;,project_id)]"/>
+            <field name="delegated"/>
+            <field name="access_until"/>
+            <field name="expires_at"/>
+            <field name="consumed"/>
+</group></sheet></form>
+    </field>
+  </record>
+  <record id="invitation_action" model="ir.actions.act_window">
+    <field name="name">Invitations</field>
+    <field name="res_model">fieldhub.invitation</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="invitation_menu" parent="root" action="invitation_action" sequence="4"/>
+  <record id="membership_list" model="ir.ui.view">
+    <field name="name">fieldhub.membership.list</field>
+    <field name="model">fieldhub.membership</field>
+    <field name="arch" type="xml">
+        <list>            <field name="user_id" readonly="id != False"/>
+            <field name="project_id" readonly="id != False"/>
+            <field name="role"/>
+            <field name="authority_level"/>
+            <field name="package_ids" widget="many2many_tags" options="{&apos;no_create&apos;: True}" domain="[(&apos;project_id&apos;,&apos;=&apos;,project_id)]"/>
+            <field name="delegated"/>
+            <field name="access_until"/>
+            <field name="active"/>
+</list>
+    </field>
+  </record>
+  <record id="membership_form" model="ir.ui.view">
+    <field name="name">fieldhub.membership.form</field>
+    <field name="model">fieldhub.membership</field>
+    <field name="arch" type="xml">
+        <form><sheet><group>
+            <field name="user_id" readonly="id != False"/>
+            <field name="project_id" readonly="id != False"/>
+            <field name="role"/>
+            <field name="authority_level"/>
+            <field name="package_ids" widget="many2many_tags" options="{&apos;no_create&apos;: True}" domain="[(&apos;project_id&apos;,&apos;=&apos;,project_id)]"/>
+            <field name="delegated"/>
+            <field name="access_until"/>
+            <field name="active"/>
+</group></sheet></form>
+    </field>
+  </record>
+  <record id="membership_action" model="ir.actions.act_window">
+    <field name="name">Access grants</field>
+    <field name="res_model">fieldhub.membership</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="membership_menu" parent="root" action="membership_action" sequence="5"/>
+  <record id="dashboard" model="ir.actions.act_url">
+    <field name="name">My projects</field>
+    <field name="url">/fieldhub</field>
+    <field name="target">self</field>
+  </record>
+  <menuitem id="dashboard_menu" parent="root" action="dashboard" sequence="10"/>
+</odoo>

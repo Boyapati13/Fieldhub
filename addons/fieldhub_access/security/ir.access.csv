@@ -1,0 +1,13 @@
+id,name,model_id,group_id/id,operation,domain
+master_workspace,Companies master,fieldhub.workspace,fieldhub_access.group_master,cru,
+company_admin_workspace,Companies company_admin,fieldhub.workspace,fieldhub_access.group_company_admin,r,"[('admin_ids','in',[user.id]), ('company_id','in',company_ids), ('enabled','=',True)]"
+master_secure_project,Projects master,fieldhub.secure.project,fieldhub_access.group_master,cru,
+company_admin_secure_project,Projects company_admin,fieldhub.secure.project,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]), ('workspace_id.company_id','in',company_ids), ('workspace_id.enabled','=',True)]"
+master_work_package,Work packages master,fieldhub.work.package,fieldhub_access.group_master,cru,
+company_admin_work_package,Work packages company_admin,fieldhub.work.package,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]), ('workspace_id.company_id','in',company_ids), ('workspace_id.enabled','=',True)]"
+master_invitation,Invitations master,fieldhub.invitation,fieldhub_access.group_master,cru,
+company_admin_invitation,Invitations company_admin,fieldhub.invitation,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]), ('workspace_id.company_id','in',company_ids), ('workspace_id.enabled','=',True)]"
+master_membership,Access grants master,fieldhub.membership,fieldhub_access.group_master,cru,
+company_admin_membership,Access grants company_admin,fieldhub.membership,fieldhub_access.group_company_admin,ru,"[('workspace_id.admin_ids','in',[user.id]), ('workspace_id.company_id','in',company_ids), ('workspace_id.enabled','=',True)]"
+restrict_project,FieldHub private project,project.project,,rud,"['|',('fieldhub_links','=',False), '&', ('fieldhub_links.workspace_id.admin_ids','in',[user.id]), ('fieldhub_links.workspace_id.enabled','=',True)]"
+restrict_task,FieldHub private task,project.task,,rud,"['|',('project_id.fieldhub_links','=',False), '&', ('project_id.fieldhub_links.workspace_id.admin_ids','in',[user.id]), ('project_id.fieldhub_links.workspace_id.enabled','=',True)]"

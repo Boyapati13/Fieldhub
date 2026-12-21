@@ -127,7 +127,7 @@
                 <span t-if="_user_name" t-attf-class="#{_user_name_class}" t-out="user_id.name[:23] + '...' if user_id.name and len(user_id.name) &gt; 25 else user_id.name"/>
             </a>
             <div t-attf-class="dropdown-menu js_usermenu #{_dropdown_menu_class}" role="menu">
-                <a groups="base.group_user" href="/odoo" role="menuitem" class="dropdown-item ps-3" id="o_backend_user_dropdown_link">
+                <a groups="base.group_user" href="/hub" role="menuitem" class="dropdown-item ps-3" id="o_backend_user_dropdown_link">
                     <i class="oi oi-fw me-1 small text-primary-emphasis" data-icon="grid_view"/> Apps
                 </a>
                 <div id="o_logout_divider" class="dropdown-divider"/>
@@ -322,7 +322,7 @@
                 </div>
                 <t t-if="entries" t-out="entries"/>
                 <div class="d-none d-lg-block mt-4 small text-center text-muted">
-                    Powered by <a target="_blank" href="http://www.odoo.com?utm_source=db&amp;utm_medium=portal" title="odoo"><img src="/web/static/img/logo.png" alt="Odoo Logo" height="15"/></a>
+                    <strong>FieldHub</strong>
                 </div>
             </div>
         </div>

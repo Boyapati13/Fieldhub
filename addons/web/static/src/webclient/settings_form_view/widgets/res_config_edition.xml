@@ -4,8 +4,8 @@
         <Setting addLabel="false">
                 <div class="user-heading">
                     <h3 class="px-0">
-                        Odoo <t t-out="this.serverVersion"/>
-                        (Community Edition)
+                        FieldHub <t t-out="this.serverVersion"/>
+                        (Construction ERP)
                     </h3>
                 </div>
                 <div>

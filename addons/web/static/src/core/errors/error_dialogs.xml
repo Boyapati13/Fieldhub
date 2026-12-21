@@ -55,10 +55,10 @@
     </t>
 
     <t t-name="web.SessionExpiredDialog">
-        <Dialog title.translate="Odoo Session Expired" size="'xl'" contentClass="'o_error_dialog'">
+        <Dialog title.translate="FieldHub Session Expired" size="'xl'" contentClass="'o_error_dialog'">
             <div role="alert">
                 <p class="text-prewrap">
-                    Your Odoo session expired. The current page is about to be refreshed.
+                    Your FieldHub session expired. The current page is about to be refreshed.
                 </p>
             </div>
             <t t-set-slot="footer">

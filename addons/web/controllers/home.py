@@ -40,13 +40,13 @@ class Home(Controller):
     def index(self, s_action=None, db=None, **kw):
         if request.db and request.session.uid and not is_user_internal(request.session.uid):
             return request.redirect_query('/web/login_successful', query=request.params)
-        return request.redirect_query('/odoo', query=request.params)
+        return request.redirect_query('/hub', query=request.params)
 
     def _web_client_readonly(self, rule, args):
         return False
 
     # ideally, this route should be `auth="user"` but that don't work in non-monodb mode.
-    @route(['/web', '/odoo', '/odoo/<path:subpath>', '/scoped_app/<path:subpath>'], type='http', auth="none", readonly=_web_client_readonly)
+    @route(['/web', '/hub', '/hub/<path:subpath>', '/odoo', '/odoo/<path:subpath>', '/scoped_app/<path:subpath>'], type='http', auth="none", readonly=_web_client_readonly)
     def web_client(self, s_action=None, **kw):
 
         # Ensure we have both a database and a user
@@ -157,7 +157,7 @@ class Home(Controller):
             values['disable_database_manager'] = True
 
         safe_redirect = redirect if (redirect and redirect.startswith('/') and not redirect.startswith('//')) else None
-        values['disable_opengraph'] = bool(safe_redirect and safe_redirect.startswith('/odoo'))
+        values['disable_opengraph'] = bool(safe_redirect and safe_redirect.startswith(('/hub', '/odoo')))
         if values['disable_opengraph']:
             url_root = request.httprequest.url_root
             try:
@@ -165,7 +165,7 @@ class Home(Controller):
             except ValueError:
                 values['og_url'] = request.httprequest.url
             values['og_title'] = og_title_from_path(request.env, safe_redirect)
-            values['og_image_url'] = urljoin(url_root, '/web/static/img/og_image.png')
+            values['og_image_url'] = urljoin(url_root, '/web/static/img/fieldhub-512x512.png')
             values['og_domain'] = urlsplit(url_root).hostname
 
         response = request.render('web.login', values)
