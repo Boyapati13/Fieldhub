@@ -175,3 +175,32 @@ class Shift(models.Model):
             if action == 'release' and shift.member_id == grant:
                 return shift.with_context({}).write({'member_id': False})
         raise AccessError('Shift unavailable.')
+
+
+class Sale(models.Model):
+    _inherit = 'sale.order'
+
+    def action_fieldhub_plan(self):
+        self.ensure_one()
+        self.check_access('read')
+        if self.state != 'sale' or not self.env.user.has_group('fieldhub_access.group_company_admin'):
+            raise AccessError('Planning requires a confirmed order and planner permissions.')
+        return {'type': 'ir.actions.act_window', 'name': 'Plan order', 'res_model': 'fieldhub.shift',
+                'view_mode': 'form', 'target': 'current', 'context': {'default_sale_id': self.id,
+                'default_name': self.name}}
+
+
+class ProjectBudget(models.Model):
+    _inherit = 'fieldhub.secure.project'
+
+    currency_id = fields.Many2one(related='workspace_id.company_id.currency_id')
+    expected_cost = fields.Monetary()
+    expected_revenue = fields.Monetary()
+    actual_cost = fields.Monetary()
+    actual_revenue = fields.Monetary()
+    margin_variance = fields.Monetary(compute='_variance', store=True)
+
+    @api.depends('expected_cost','expected_revenue','actual_cost','actual_revenue')
+    def _variance(self):
+        for p in self:
+            p.margin_variance = p.actual_revenue - p.actual_cost - p.expected_revenue + p.expected_cost

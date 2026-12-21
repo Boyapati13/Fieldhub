@@ -29,4 +29,44 @@
       </div>
     </t>
   </template>
+  <template id="plan_page" name="Weekly timeline">
+    <t t-call="web.frontend_layout" title="'FieldHub | Planning'" no_header="True" no_footer="True" body_classname.f="fieldhub-login">
+      <div class="p-3 text-white" style="background:#15345b;border-bottom:4px solid #f58a20">
+        <div class="container-fluid d-flex justify-content-between"><strong>FieldHub / Planning</strong><a class="text-white" href="/hub">Back to workspace</a></div>
+      </div>
+      <div id="fh-board" class="container-fluid p-4">
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+          <h1 class="h3 me-auto mb-0">Weekly timeline</h1>
+          <a class="btn btn-light" t-attf-href="?day={{prev}}">Previous</a><a href="/fieldhub/plan">Today</a><a class="btn btn-light" t-attf-href="?day={{following}}">Next</a>
+          <form id="fh-change" action="/fieldhub/plan/change" method="post">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <input type="hidden" name="day" t-att-value="week"/>
+            <input type="hidden" name="member"/><input type="hidden" name="shift"/>
+            <input type="hidden" name="command" value="copy"/>
+            <button type="submit" class="btn btn-primary">Copy previous week as drafts</button>
+          </form>
+        </div>
+        <p>Drag an orange draft to a person or to Open shifts. Published shifts appear in navy. Times in <t t-out="zone"/>.</p>
+        <p t-if="failed" class="alert alert-warning">No change made. Check role, work package and availability.</p>
+        <div class="overflow-auto rounded shadow-sm bg-white">
+          <div style="min-width:1000px">
+            <div class="d-flex text-white text-center py-2" style="background:#15345b">
+              <strong style="width:22%">Assignment</strong><span t-foreach="days" t-as="day" t-out="day" class="flex-fill"/>
+            </div>
+            <div t-foreach="lanes" t-as="lane" t-att-data-worker="lane['id']" class="d-flex border-bottom">
+              <div class="p-3" style="width:22%"><strong t-out="lane['label']"/><div class="text-muted"><t t-out="round(lane['total'],1)"/> h</div></div>
+              <div style="width:78%;background:repeating-linear-gradient(90deg,#d9e3ed 0 1px,transparent 1px 14.285714%)" class="py-2">
+                <div t-foreach="lane['bars']" t-as="bar" class="mb-1">
+                  <div t-att-draggable="'true' if bar['draft'] else 'false'" t-att-data-shift="bar['id']"
+                       t-attf-style="margin-left:{{bar['left']}}%;width:{{bar['width']}}%;height:14px;border-radius:4px;background:{{'#f58a20' if bar['draft'] else '#15345b'}};cursor:{{'grab' if bar['draft'] else 'default'}}"/>
+                  <small class="px-2" t-out="bar['span'] + ' · ' + bar['project'] + ' / ' + bar['title']"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <script src="/fieldhub_planning/static/src/timeline.js" defer="defer"/>
+    </t>
+  </template>
 </odoo>

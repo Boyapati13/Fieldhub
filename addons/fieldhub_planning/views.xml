@@ -95,4 +95,29 @@
   <menuitem id="planning" parent="fieldhub_access.root" name="Planning" sequence="7"/>
   <menuitem id="shifts" parent="planning" action="schedule" sequence="1"/>
   <menuitem id="templates" parent="planning" action="patterns" sequence="2"/>
+  <record id="board" model="ir.actions.act_url">
+    <field name="name">Weekly timeline</field><field name="url">/fieldhub/plan</field><field name="target">self</field>
+  </record>
+  <menuitem id="board_menu" parent="planning" action="board" sequence="3"/>
+  <record id="order_form" model="ir.ui.view">
+    <field name="name">fieldhub.sale.plan</field><field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//form/header" position="inside">
+        <button type="object" name="action_fieldhub_plan" string="Plan shift" groups="fieldhub_access.group_company_admin" invisible="state != 'sale'"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="budget_form" model="ir.ui.view">
+    <field name="name">fieldhub.project.budget</field><field name="model">fieldhub.secure.project</field>
+    <field name="inherit_id" ref="fieldhub_access.secure_project_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//sheet" position="inside">
+        <group string="Budget comparison · manual figures">
+          <field name="currency_id" invisible="1"/><field name="expected_cost"/><field name="actual_cost"/>
+          <field name="expected_revenue"/><field name="actual_revenue"/><field name="margin_variance"/>
+        </group>
+      </xpath>
+    </field>
+  </record>
 </odoo>
