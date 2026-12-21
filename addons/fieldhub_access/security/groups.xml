@@ -1,0 +1,5 @@
+<odoo>
+<record id="group_master" model="res.groups"><field name="name">FieldHub Master Administrator</field></record>
+<record id="group_company_admin" model="res.groups"><field name="name">FieldHub Company Administrator</field></record>
+<record id="group_member" model="res.groups"><field name="name">FieldHub Internal Member</field></record>
+</odoo>
