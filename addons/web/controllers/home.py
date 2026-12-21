@@ -165,7 +165,7 @@ class Home(Controller):
             except ValueError:
                 values['og_url'] = request.httprequest.url
             values['og_title'] = og_title_from_path(request.env, safe_redirect)
-            values['og_image_url'] = urljoin(url_root, '/web/static/img/og_image.png')
+            values['og_image_url'] = urljoin(url_root, '/web/static/img/fieldhub-512x512.png')
             values['og_domain'] = urlsplit(url_root).hostname
 
         response = request.render('web.login', values)

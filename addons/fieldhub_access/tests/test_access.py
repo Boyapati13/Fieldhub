@@ -107,3 +107,24 @@ class TestPages(HttpCase):
         page = self.url_open('/fieldhub')
         self.assertEqual(page.status_code, 200)
         self.assertIn('My projects', page.text)
+
+    def test_browser_identity(self):
+        self.browser_js('/web/login', """
+            const logo = document.querySelector('.fieldhub-login-brand img');
+            const paper = getComputedStyle(document.querySelector('#wrapwrap')).backgroundImage;
+            if (!logo?.naturalWidth || !paper.includes('linear-gradient') ||
+                !document.title.includes('FieldHub') || /\\bodoo\\b/i.test(document.body.innerText)) {
+                throw new Error('Unexpected login identity or missing assets: ' + document.title);
+            }
+            console.log('test successful');
+        """, ready="document.querySelector('.fieldhub-login-brand img')?.complete")
+
+    def test_browser_dashboard(self):
+        self.browser_js('/fieldhub', """
+            if (!document.body.innerText.includes('My projects') ||
+                !document.querySelector('input[name=csrf_token]') ||
+                !document.querySelector('input[name=token]')) {
+                throw new Error('Dashboard or invitation form missing');
+            }
+            console.log('test successful');
+        """, login='admin', ready="document.querySelector('input[name=token]') !== null")

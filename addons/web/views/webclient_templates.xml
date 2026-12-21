@@ -136,20 +136,20 @@
                 <meta property="og:type" content="website"/>
                 <meta property="og:url" t-att-content="og_url"/>
                 <meta property="og:title" t-att-content="og_title"/>
-                <meta property="og:description" content="All your business on one platform. Simple, efficient, yet affordable!"/>
+                <meta property="og:description" content="FieldHub construction projects and work packages"/>
                 <meta property="og:image" t-att-content="og_image_url"/>
-                <meta property="og:image:alt" content="All your business on one platform. Simple, efficient, yet affordable!"/>
-                <meta property="og:image:width" content="747"/>
-                <meta property="og:image:height" content="420"/>
+                <meta property="og:image:alt" content="FieldHub construction projects and work packages"/>
+                <meta property="og:image:width" content="512"/>
+                <meta property="og:image:height" content="512"/>
                 <!-- Twitter -->
                 <meta name="twitter:card" content="summary_large_image"/>
 
                 <meta name="twitter:url" t-att-content="og_url"/>
                 <meta name="twitter:domain" t-att-content="og_domain"/>
                 <meta name="twitter:title" t-att-content="og_title"/>
-                <meta name="twitter:description" content="All your business on one platform. Simple, efficient, yet affordable!"/>
+                <meta name="twitter:description" content="FieldHub construction projects and work packages"/>
                 <meta name="twitter:image" t-att-content="og_image_url"/>
-                <meta name="twitter:image:alt" content="All your business on one platform. Simple, efficient, yet affordable!"/>
+                <meta name="twitter:image:alt" content="FieldHub construction projects and work packages"/>
             </t>
         </t>
         <t t-call="web.login_layout" head="head">
