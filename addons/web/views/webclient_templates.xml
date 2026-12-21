@@ -19,8 +19,8 @@
     <head>
         <meta charset="utf-8"/>
         <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
-        <title t-out="title or 'Odoo'"/>
-        <link type="image/x-icon" rel="shortcut icon" t-att-href="x_icon or '/web/static/img/favicon.ico'"/>
+        <title t-out="title or 'FieldHub'"/>
+        <link type="image/png" rel="shortcut icon" t-att-href="x_icon or '/web/static/img/fieldhub-192x192.png'"/>
         <script id="web.layout.odooscript" type="text/javascript">
             var odoo = {
                 csrf_token: "<t t-out="request.csrf_token(None)"/>",
@@ -87,13 +87,7 @@
     </template>
 
     <template id="brand_promotion_message" name="Brand Promotion Message">
-        <t t-set="odoo_logo">
-            <strong>
-                <a target="_blank"
-                    t-attf-href="http://www.odoo.com?utm_source=db&amp;utm_medium=#{_utm_medium}">
-                    Odoo
-                </a>
-            </strong>
+        <t t-set="odoo_logo"><strong>FieldHub</strong>
         </t>
         <t t-set="final_message">Powered by %s%s</t>
         <t t-out="final_message % (odoo_logo, _message and ('- ' + _message) or '')"/>
@@ -126,7 +120,7 @@
                             <t t-if="not disable_database_manager">
                                 <a class="border-end pe-2 me-1" href="/web/database/manager">Manage Databases</a>
                             </t>
-                            <a href="https://www.odoo.com?utm_source=db&amp;utm_medium=auth" target="_blank">Powered by <span>Odoo</span></a>
+                            <span class="fieldhub-attribution">FieldHub Construction ERP</span>
                         </div>
                     </div>
                 </div>
@@ -138,7 +132,7 @@
         <t t-set="head">
             <t t-if="disable_opengraph">
                 <!-- Open Graph / Facebook -->
-                <meta property="og:site_name" content="Odoo"/>
+                <meta property="og:site_name" content="FieldHub"/>
                 <meta property="og:type" content="website"/>
                 <meta property="og:url" t-att-content="og_url"/>
                 <meta property="og:title" t-att-content="og_title"/>
@@ -149,7 +143,7 @@
                 <meta property="og:image:height" content="420"/>
                 <!-- Twitter -->
                 <meta name="twitter:card" content="summary_large_image"/>
-                <meta name="twitter:site" content="@Odoo"/>
+
                 <meta name="twitter:url" t-att-content="og_url"/>
                 <meta name="twitter:domain" t-att-content="og_domain"/>
                 <meta name="twitter:title" t-att-content="og_title"/>
@@ -277,9 +271,9 @@
     <template id="web.webclient_bootstrap">
         <t t-set="head">
             <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"/>
-            <meta name="theme-color" content="#71639e"/>
+            <meta name="theme-color" content="#15345B"/>
             <link rel="manifest" href="/web/manifest.webmanifest" crossorigin="use-credentials"/>
-            <link rel="apple-touch-icon" href="/web/static/img/odoo-icon-ios.png"/>
+            <link rel="apple-touch-icon" href="/web/static/img/fieldhub-192x192.png"/>
             <script type="text/javascript">
                 // Block to avoid leaking variables in the script scope
                 {
@@ -349,9 +343,9 @@
                 filter: grayscale(.6);
                 }
                 .card button {
-                background-color: #714B67;
+                background-color: #15345B;
                 color: #FFFFFF;
-                border: 1px solid #714B67;
+                border: 1px solid #15345B;
                 border-radius: .25rem;
                 padding: .5rem 1rem;
                 cursor: pointer;
@@ -366,9 +360,9 @@
             title.translate="Offline"
             head="head">
             <div class="card">
-                <img t-attf-src="data:image/png;base64,{{odoo_icon.to_base64()}}" alt="Odoo logo"/>
+                <img t-attf-src="data:image/png;base64,{{odoo_icon.to_base64()}}" alt="FieldHub logo"/>
                 <h1>You are offline</h1>
-                <p>Check your network connection and come back here. Odoo will load as soon as you're back online.</p>
+                <p>Check your network connection and come back here. FieldHub will load as soon as you're back online.</p>
                 <button onclick="location.reload()">Check again</button>
             </div>
         </t>
