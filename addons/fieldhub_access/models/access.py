@@ -25,7 +25,7 @@ class Workspace(models.Model):
     def _admins(self):
         for w in self:
             for u in w.admin_ids:
-                if u.share or w.company_id not in u.company_ids or not u.has_group('fieldhub_access.group_company_admin'):
+                if u.share or w.company_id not in u.company_ids or not u.sudo().has_group('fieldhub_access.group_company_admin'):
                     raise ValidationError('Assign an internal company administrator with access to this company.')
 
     def write(self, vals):
@@ -39,6 +39,7 @@ class Scoped(models.AbstractModel):
     _description = 'Fixed project boundaries'
 
     def write(self, vals):
+        self._check_workspace()
         if {'company_id', 'project_id', 'workspace_id', 'native_id', 'user_id'} & vals.keys():
             raise AccessError('Revoke and recreate to change scope.')
         return super().write(vals)
@@ -148,6 +149,12 @@ class Invitation(models.Model):
     expires_at = fields.Datetime(readonly=True, copy=False)
     consumed = fields.Boolean(readonly=True, copy=False)
     recipient_id = fields.Many2one('res.users', readonly=True, copy=False, ondelete='restrict')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Clear caller-supplied values and context defaults.
+        return super().create([dict(vals, consumed=False, expires_at=False, recipient_id=False)
+                               for vals in vals_list])
 
     def write(self, vals):
         if not self.env.su:

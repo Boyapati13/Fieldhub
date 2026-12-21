@@ -39,7 +39,8 @@ class TestAccess(TransactionCase):
     def test_invite(self):
         import hashlib
         code = 'x' * 43
-        inv = self.env['fieldhub.invitation'].sudo().create(dict(self.values, email=self.user.email,
+        inv = self.env['fieldhub.invitation'].sudo().create(dict(self.values, email=self.user.email))
+        inv.write(dict(
             recipient_id=self.user.id, expires_at=fields.Datetime.now()+timedelta(hours=1),
             token_digest=hashlib.sha256(code.encode()).hexdigest()))
         inv.flush_recordset()
