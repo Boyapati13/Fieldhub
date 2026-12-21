@@ -1,0 +1,30 @@
+name: FieldHub Codespaces startup
+on:
+  push:
+    branches: [fieldhub-codespaces]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash .devcontainer/setup.sh
+      - run: |
+          bash .devcontainer/start.sh
+          bash .devcontainer/start.sh
+          python3 - <<'PY'
+          import json, pathlib, urllib.request
+          url = 'http://127.0.0.1:8069/web/session/authenticate'
+          password = (pathlib.Path.home()/'.fieldhub/admin-password').read_text().strip()
+          assert len(password) >= 30
+          for candidate, valid in [('admin', False), (password, True)]:
+              payload = dict(jsonrpc='2.0', method='call', id=1, params=dict(db='fieldhub', login='admin', password=candidate))
+              req = urllib.request.Request(url, json.dumps(payload).encode(), {'Content-Type': 'application/json'})
+              response = json.load(urllib.request.urlopen(req))
+              assert bool((response.get('result') or {}).get('uid')) == valid
+          PY
