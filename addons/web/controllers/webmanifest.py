@@ -29,7 +29,7 @@ class WebManifest(http.Controller):
             if data:
                 shortcuts.append({
                     'name': module.display_name,
-                    'url': '/odoo?menu_id=%s' % data.mapped('res_id')[0],
+                    'url': '/hub?menu_id=%s' % data.mapped('res_id')[0],
                     'description': module.summary,
                     'icons': [{
                         'sizes': '100x100',
@@ -43,8 +43,8 @@ class WebManifest(http.Controller):
         web_app_name = request.env['ir.config_parameter'].sudo().get_str('web.web_app_name') or 'FieldHub'
         manifest = {
             'name': web_app_name,
-            'scope': '/odoo',
-            'start_url': '/odoo',
+            'scope': '/hub',
+            'start_url': '/hub',
             'display': 'standalone',
             'background_color': '#15345B',
             'theme_color': '#15345B',
@@ -59,7 +59,7 @@ class WebManifest(http.Controller):
         manifest['shortcuts'] = self._get_shortcuts()
         if self._has_share_target():
             manifest['share_target'] = {
-                'action': '/odoo?share_target=trigger',
+                'action': '/hub?share_target=trigger',
                 'method': 'POST',
                 'enctype': 'multipart/form-data',
                 'params': {
@@ -90,13 +90,13 @@ class WebManifest(http.Controller):
             self._get_service_worker_content(),
             [
                 ('Content-Type', 'text/javascript'),
-                ('Service-Worker-Allowed', '/odoo'),
+                ('Service-Worker-Allowed', '/hub'),
             ]
         )
         return response
 
     def _get_service_worker_content(self):
-        """ Returns a ServiceWorker javascript file scoped for the backend (aka. '/odoo')
+        """ Returns a ServiceWorker javascript file scoped for the backend (aka. '/hub')
         """
         with file_open('web/static/src/service_worker.js') as f:
             body = f.read()
@@ -105,7 +105,7 @@ class WebManifest(http.Controller):
     def _icon_path(self):
         return 'web/static/img/fieldhub-192x192.png'
 
-    @http.route('/odoo/offline', type='http', auth='public', methods=['GET'], readonly=True)
+    @http.route(['/hub/offline', '/odoo/offline'], type='http', auth='public', methods=['GET'], readonly=True)
     def offline(self):
         """ Returns the offline page delivered by the service worker """
         with file_open(self._icon_path(), 'rb') as f:
@@ -160,7 +160,7 @@ class WebManifest(http.Controller):
     @http.route('/web/manifest.scoped_app_manifest', type='http', auth='public', methods=['GET'])
     def scoped_app_manifest(self, app_id, path, app_name=''):
         """ Returns a WebManifest dedicated to the scope of the given app. A custom scope and start
-            url are set to make sure no other installed PWA can overlap the scope (e.g. /odoo)
+            url are set to make sure no other installed PWA can overlap the scope (e.g. /hub)
         """
         path = unquote(path)
         app_name = unquote(app_name) if app_name else self._get_scoped_app_name(app_id)

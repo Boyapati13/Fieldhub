@@ -4,7 +4,10 @@
       <header class="p-3 text-white" style="background:#15345b;border-bottom:4px solid #f58a20">
         <div class="container d-flex justify-content-between align-items-center">
           <strong class="fs-4">Field<span style="color:#f58a20">Hub</span></strong>
-          <a class="text-white" href="/web/session/logout?redirect=/web/login">Sign out</a>
+          <form method="post" action="/web/session/logout?redirect=/web/login">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <button type="submit" class="btn btn-link text-white">Sign out</button>
+          </form>
         </div>
       </header>
       <main class="container py-4">

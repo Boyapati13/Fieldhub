@@ -36,6 +36,48 @@ class TestAccess(TransactionCase):
         self.w.enabled = False
         self.assertFalse(self.grants._current())
 
+    def test_company_boundary(self):
+        admin = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Company admin', 'login': 'companyadmin@example.com',
+            'group_ids': [Command.set([self.env.ref('fieldhub_access.group_company_admin').id])]})
+        projects = self.env['fieldhub.secure.project'].with_user(admin)
+        self.assertFalse(projects.search([]))
+        self.w.admin_ids = [Command.link(admin.id)]
+        self.assertEqual(set(projects.search([]).ids), {self.p.id, self.q.id})
+        with self.assertRaises(AccessError):
+            self.w.with_user(admin).write({'enabled': False})
+        self.assertFalse(self.env['project.project'].with_user(self.user).search([('id', '=', self.p.native_id.id)]))
+        self.w.admin_ids = [Command.clear()]
+        self.assertFalse(projects.search([]))
+
+    def test_review(self):
+        grant = self.grants.sudo().create(dict(self.values, user_id=self.user.id, delegated=True, authority_level=2))
+        work = self.env['fieldhub.submission'].with_user(self.user)
+        entry = work._perform(self.a.id, 'submit', 'Ready')
+        entry.flush_recordset()
+        with self.assertRaises(AccessError):
+            work._perform(self.a.id, 'approve', item=entry.id)
+        reviewer = self.env.ref('base.user_admin')
+        approval = self.grants.sudo().create(dict(self.values, user_id=reviewer.id,
+            role='manager', delegated=True, authority_level=4))
+        with self.assertRaises(AccessError):
+            work.with_user(reviewer)._perform(self.a.id, 'approve', item=entry.id)
+        approval.authority_level = 3
+        work.with_user(reviewer)._perform(self.a.id, 'approve', item=entry.id)
+        self.assertEqual(entry.approved_by, reviewer)
+        grant.active = False
+        with self.assertRaises(AccessError):
+            work._perform(self.a.id, 'submit', 'Revoked')
+
+    def test_send_cancel(self):
+        invitation = self.env['fieldhub.invitation'].sudo().create(dict(self.values, email=self.user.email))
+        invitation.action_send()
+        self.assertEqual(invitation.recipient_id, self.user)
+        self.assertTrue(invitation.token_digest)
+        invitation.action_cancel()
+        self.assertFalse(invitation.token_digest)
+        self.assertTrue(invitation.consumed)
+
     def test_invite(self):
         import hashlib
         code = 'x' * 43
@@ -61,6 +103,7 @@ class TestPages(HttpCase):
         self.assertNotIn('Powered by <span>Odoo', login.text)
         self.assertEqual(self.url_open('/web/manifest.webmanifest').json()['name'], 'FieldHub')
         self.authenticate('admin', 'admin')
+        self.assertEqual(self.url_open('/hub').status_code, 200)
         page = self.url_open('/fieldhub')
         self.assertEqual(page.status_code, 200)
         self.assertIn('My projects', page.text)

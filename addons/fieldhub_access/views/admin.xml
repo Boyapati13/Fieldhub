@@ -167,4 +167,10 @@
     <field name="view_mode">list,form</field>
   </record>
   <menuitem id="membership_menu" parent="root" action="membership_action" sequence="5"/>
+  <record id="dashboard" model="ir.actions.act_url">
+    <field name="name">My projects</field>
+    <field name="url">/fieldhub</field>
+    <field name="target">self</field>
+  </record>
+  <menuitem id="dashboard_menu" parent="root" action="dashboard" sequence="10"/>
 </odoo>
