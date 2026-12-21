@@ -4,9 +4,6 @@
         <xpath expr="//t[@t-call='web.frontend_layout']" position="attributes">
             <attribute name="body_classname.f">bg-100 fieldhub-login</attribute>
         </xpath>
-        <xpath expr="//div[hasclass('card-body')]" position="inside">
-            <div class="fieldhub-attribution text-center small mt-3">FieldHub Construction ERP · Based on Odoo Community</div>
-        </xpath>
         <xpath expr="//div[hasclass('card-body')]/t[@t-out='0']" position="before">
             <div class="fieldhub-login-brand text-center mb-4">
                 <img src="/fieldhub_branding/static/src/img/wordmark.svg" alt="FieldHub Construction ERP" width="240" height="80"/>
@@ -16,6 +13,20 @@
             <t t-set="title" t-value="'FieldHub | Construction ERP'"/>
             <t t-set="x_icon" t-value="'/fieldhub_branding/static/src/img/icon.svg'"/>
         </xpath>
+        <xpath expr="//a[contains(@href, 'odoo.com')]" position="replace">
+            <span class="fieldhub-attribution">FieldHub Construction ERP</span>
+        </xpath>
+    </template>
+    <template id="frontend_branding" inherit_id="web.brand_promotion" name="FieldHub footer">
+        <xpath expr="//div[hasclass('o_brand_promotion')]" position="replace">
+            <div class="fieldhub-brand-promotion">FieldHub Construction ERP</div>
+        </xpath>
+    </template>
+    <template id="login_metadata" inherit_id="web.login" name="FieldHub login metadata">
+        <xpath expr="//meta[@property='og:site_name']" position="attributes">
+            <attribute name="content">FieldHub</attribute>
+        </xpath>
+        <xpath expr="//meta[@name='twitter:site']" position="replace"/>
     </template>
     <template id="backend_branding" inherit_id="web.webclient_bootstrap" name="FieldHub backend">
         <xpath expr="//meta[@name='theme-color']" position="attributes">
