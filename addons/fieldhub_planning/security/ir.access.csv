@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+admin_shift,Manage shifts,fieldhub.shift,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]),('workspace_id.company_id','in',company_ids),('workspace_id.enabled','=',True)]"
+master_shift,Manage all shifts,fieldhub.shift,fieldhub_access.group_master,cru,
+admin_pattern,Manage templates,fieldhub.shift.template,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]),('workspace_id.company_id','in',company_ids),('workspace_id.enabled','=',True)]"
+master_pattern,Manage all templates,fieldhub.shift.template,fieldhub_access.group_master,cru,

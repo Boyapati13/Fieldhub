@@ -1,0 +1,32 @@
+<odoo>
+  <template id="schedule_link" inherit_id="fieldhub_access.workspace">
+    <xpath expr="//main/h1" position="after"><a class="btn btn-primary mb-3" href="/fieldhub/schedule">My schedule</a></xpath>
+  </template>
+  <template id="schedule_page" name="FieldHub schedule">
+    <t t-call="web.frontend_layout" title="'FieldHub | My schedule'" no_header="True" no_footer="True" body_classname.f="fieldhub-login">
+      <div style="background:#15345b;border-bottom:4px solid #f58a20" class="p-3 text-white">
+        <div class="container d-flex justify-content-between"><strong>FieldHub</strong><a class="text-white" href="/fieldhub">My projects</a></div>
+      </div>
+      <div class="container py-4">
+        <h1>My schedule</h1>
+        <p t-if="failed" class="alert alert-warning">This shift is unavailable. Check your availability and access.</p>
+        <t t-foreach="[True,False]" t-as="assigned">
+          <h2 class="h4 mt-4" t-out="'Assigned to me' if assigned else 'Open shifts'"/>
+          <t t-set="rows" t-value="[r for r in items if r['assigned'] == assigned and (assigned or r['future'])]"/>
+          <p t-if="not rows">No upcoming shifts.</p>
+          <article t-foreach="rows" t-as="r" class="bg-white shadow-sm rounded mb-3 p-3" style="border-left:4px solid #f58a20">
+            <div class="text-muted"><t t-out="r['project']"/> · <t t-out="r['package']"/></div>
+            <h3 class="h5" t-out="r['name']"/>
+            <p><t t-out="r['start']"/> · <t t-out="r['hours']"/> h</p>
+            <p t-if="r['site']" t-out="r['site']"/>
+            <form t-if="r['future']" action="/fieldhub/schedule/change" method="post">
+              <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+              <input type="hidden" name="shift" t-att-value="r['id']"/>
+              <button type="submit" class="btn btn-primary" name="action" t-att-value="'release' if assigned else 'claim'" t-out="'Release shift' if assigned else 'Claim shift'"/>
+            </form>
+          </article>
+        </t>
+      </div>
+    </t>
+  </template>
+</odoo>

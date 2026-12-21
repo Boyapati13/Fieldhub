@@ -1,0 +1,98 @@
+<odoo>
+  <record id="shift_form" model="ir.ui.view">
+    <field name="name">fieldhub.shift.form</field><field name="model">fieldhub.shift</field>
+    <field name="arch" type="xml">
+      <form>
+        <header>
+          <button name="action_publish" string="Publish and notify" type="object" class="btn-primary" invisible="state != 'draft'"/>
+          <button name="action_plan" string="Auto-assign" type="object" invisible="member_id or state != 'draft'"/>
+          <button name="action_repeat" string="Create repeat drafts" type="object" invisible="state == 'cancelled'"/>
+          <button name="action_cancel" string="Cancel shift" type="object" invisible="state == 'cancelled'"/>
+          <field name="state" widget="statusbar"/>
+        </header>
+        <sheet>
+          <group>
+            <group string="Assignment">
+              <field name="package_id" readonly="id != False" options="{'no_create':True}"/>
+              <field name="workspace_id" invisible="1"/><field name="project_id" readonly="1"/>
+              <field name="pattern_id" domain="[('workspace_id','=',workspace_id)]"/>
+              <field name="name"/><field name="role"/>
+              <field name="member_id" domain="[('project_id','=',project_id),('role','=',role),('package_ids','in',[package_id])]" options="{'no_create':True}" placeholder="Open shift"/>
+              <field name="site"/>
+            </group>
+            <group string="Schedule">
+              <field name="start_at"/><field name="end_at"/><field name="hours"/>
+              <field name="interval"/><field name="repeat_count"/>
+            </group>
+            <group string="Related work">
+              <field name="task_id" options="{'no_create':True}"/>
+              <field name="sale_id" domain="[('state','=','sale')]" options="{'no_create':True}" groups="sales_team.group_sale_salesman"/>
+            </group>
+            <group string="Delivery">
+              <field name="worked"/><field name="billable"/><field name="remaining"/><field name="progress" widget="progressbar"/>
+            </group>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="shift_list" model="ir.ui.view">
+    <field name="name">fieldhub.shift.list</field><field name="model">fieldhub.shift</field>
+    <field name="arch" type="xml">
+      <list decoration-muted="state == 'cancelled'" decoration-warning="not member_id and state != 'cancelled'">
+        <header>
+          <button name="action_plan" string="Auto-assign" type="object"/>
+          <button name="action_repeat" string="Repeat selected" type="object"/>
+          <button name="action_publish" string="Publish and notify" type="object"/>
+        </header>
+        <field name="start_at"/><field name="end_at"/><field name="name"/><field name="project_id"/>
+        <field name="package_id"/><field name="role"/><field name="member_id"/><field name="state"/>
+        <field name="hours" sum="Total"/><field name="worked" optional="show"/><field name="billable" optional="hide"/>
+      </list>
+    </field>
+  </record>
+  <record id="shift_calendar" model="ir.ui.view">
+    <field name="name">fieldhub.shift.calendar</field><field name="model">fieldhub.shift</field>
+    <field name="arch" type="xml">
+      <calendar string="Planning" date_start="start_at" date_stop="end_at" color="member_id" mode="week" quick_create="0" event_open_popup="true">
+        <field name="role"/><field name="member_id"/><field name="project_id"/><field name="site"/><field name="state"/>
+      </calendar>
+    </field>
+  </record>
+  <record id="shift_pivot" model="ir.ui.view">
+    <field name="name">fieldhub.shift.pivot</field><field name="model">fieldhub.shift</field>
+    <field name="arch" type="xml">
+      <pivot><field name="project_id" type="row"/><field name="worker_id" type="row"/><field name="start_at" type="col" interval="month"/>
+        <field name="hours" type="measure"/><field name="worked" type="measure"/><field name="billable" type="measure"/><field name="remaining" type="measure"/></pivot>
+    </field>
+  </record>
+  <record id="shift_graph" model="ir.ui.view">
+    <field name="name">fieldhub.shift.graph</field><field name="model">fieldhub.shift</field>
+    <field name="arch" type="xml"><graph><field name="role"/><field name="hours" type="measure"/></graph></field>
+  </record>
+  <record id="shift_search" model="ir.ui.view">
+    <field name="name">fieldhub.shift.search</field><field name="model">fieldhub.shift</field>
+    <field name="arch" type="xml">
+      <search><field name="name"/><field name="project_id"/><field name="member_id"/><field name="role"/><field name="site"/>
+        <filter name="live" string="Active" domain="[('state','!=','cancelled')]"/><separator/>
+        <filter name="open" string="Unassigned" domain="[('member_id','=',False)]"/>
+        <filter name="period" string="Shift date" date="start_at"/>
+        <group>
+          <filter name="people" string="Person" context="{'group_by':'worker_id'}"/>
+          <filter name="project" string="Project" context="{'group_by':'project_id'}"/>
+          <filter name="role_group" string="Role" context="{'group_by':'role'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="schedule" model="ir.actions.act_window">
+    <field name="name">Shifts</field><field name="res_model">fieldhub.shift</field>
+    <field name="view_mode">calendar,list,pivot,graph,form</field><field name="context">{'search_default_live': 1}</field>
+  </record>
+  <record id="patterns" model="ir.actions.act_window">
+    <field name="name">Shift templates</field><field name="res_model">fieldhub.shift.template</field><field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="planning" parent="fieldhub_access.root" name="Planning" sequence="7"/>
+  <menuitem id="shifts" parent="planning" action="schedule" sequence="1"/>
+  <menuitem id="templates" parent="planning" action="patterns" sequence="2"/>
+</odoo>

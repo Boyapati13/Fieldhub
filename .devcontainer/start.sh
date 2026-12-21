@@ -24,7 +24,7 @@ opts=(-c "$state/server.conf" -d fieldhub --db_host="$state" --data-dir="$state/
 if [[ ! -f "$state/initialized" ]]; then
   echo 'Preparing FieldHub. Initial installation takes several minutes.'
   python odoo-bin "${opts[@]}" --no-http --stop-after-init --without-demo=True \
-    -i fieldhub_access,sale_management,purchase,stock,hr_timesheet,crm,hr_attendance,hr_expense,fleet,maintenance,mrp >"$state/install.log" 2>&1 || { tail -40 "$state/install.log"; exit 1; }
+    -i fieldhub_planning,fieldhub_access,sale_management,purchase,stock,hr_timesheet,crm,hr_attendance,hr_expense,fleet,maintenance,mrp >"$state/install.log" 2>&1 || { tail -40 "$state/install.log"; exit 1; }
   python odoo-bin shell "${opts[@]}" --no-http <<'PY'
 from pathlib import Path
 import secrets
