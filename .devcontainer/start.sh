@@ -23,7 +23,7 @@ fi
 opts=(-c "$state/server.conf" -d fieldhub --db_host="$state" --data-dir="$state/data" --db-filter='^fieldhub$' --no-database-list --max-cron-threads=0)
 if [[ ! -f "$state/initialized" ]]; then
   echo 'Preparing FieldHub. Initial installation takes several minutes.'
-  python odoo-bin "${opts[@]}" --no-http --stop-after-init --without-demo=all \
+  python odoo-bin "${opts[@]}" --no-http --stop-after-init --without-demo=True \
     -i fieldhub_access,sale_management,purchase,stock,hr_timesheet,crm,hr_attendance,hr_expense,fleet,maintenance,mrp >"$state/install.log" 2>&1 || { tail -40 "$state/install.log"; exit 1; }
   python odoo-bin shell "${opts[@]}" --no-http <<'PY'
 from pathlib import Path
@@ -31,7 +31,7 @@ import secrets
 key = Path.home() / '.fieldhub' / 'admin-password'
 key.write_text(secrets.token_urlsafe(24) + '\n')
 env.ref('base.user_admin').write({'password': key.read_text().strip()})
-env['ir.config_parameter'].sudo().set_param('auth_signup.invitation_scope', 'b2b')
+env['ir.config_parameter'].sudo().set_str('auth_signup.invitation_scope', 'b2b')
 env.cr.commit()
 PY
   touch "$state/initialized"
