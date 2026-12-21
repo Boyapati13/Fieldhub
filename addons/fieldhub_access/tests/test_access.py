@@ -154,3 +154,13 @@ class TestPages(HttpCase):
             }
             console.log('test successful');
         """, login='admin', ready="document.querySelector('input[name=token]') !== null")
+
+    def test_browser_backend(self):
+        self.browser_js('/hub', """
+            const navbar = document.querySelector('.o_main_navbar');
+            if (!document.body.classList.contains('fieldhub-backend') ||
+                getComputedStyle(navbar).backgroundColor !== 'rgb(21, 52, 91)') {
+                throw new Error('Backend theme not applied');
+            }
+            console.log('test successful');
+        """, login='admin', ready="document.querySelector('.o_main_navbar') !== null")
