@@ -120,4 +120,33 @@
       </xpath>
     </field>
   </record>
+  <record id="task_schedule" model="ir.ui.view">
+    <field name="name">fieldhub.task.schedule</field><field name="model">project.task</field>
+    <field name="inherit_id" ref="project.view_task_form2"/>
+    <field name="arch" type="xml">
+      <xpath expr="//form/header" position="inside">
+        <button type="object" name="action_as_ticket" string="Convert to support ticket" groups="base.group_user" invisible="fh_ticket"/>
+        <button type="object" name="action_align_dependencies" string="Schedule after dependencies" groups="base.group_user" invisible="not allow_task_dependencies or not fh_start"/>
+      </xpath>
+      <xpath expr="//label[@for='date_deadline']" position="before">
+        <field name="fh_start" groups="base.group_user"/>
+        <field name="fh_ticket" groups="base.group_user"/>
+        <field name="fh_ticket_state" groups="base.group_user" invisible="not fh_ticket"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="ticket_queue" model="ir.actions.act_window">
+    <field name="name">Support tickets</field><field name="res_model">project.task</field>
+    <field name="view_mode">list,kanban,form</field>
+    <field name="domain">[('fh_ticket','=',True)]</field>
+    <field name="context">{'default_fh_ticket':True,'group_by':'fh_ticket_state'}</field>
+  </record>
+  <menuitem id="tickets" parent="planning" action="ticket_queue" sequence="5" groups="project.group_project_user"/>
+  <record id="task_features" model="res.groups">
+    <field name="name">FieldHub project scheduling tools</field>
+    <field name="implied_ids" eval="[(4,ref('project.group_project_task_dependencies')),(4,ref('project.group_project_recurring_tasks')),(4,ref('project.group_project_milestone'))]"/>
+  </record>
+  <record id="fieldhub_access.group_company_admin" model="res.groups">
+    <field name="implied_ids" eval="[(4,ref('task_features'))]"/>
+  </record>
 </odoo>

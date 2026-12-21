@@ -9,6 +9,14 @@
       </div>
       <div class="container py-4">
         <h1>My schedule</h1>
+        <details t-if="routes" class="p-3 bg-white rounded my-3">
+          <summary>Daily itineraries</summary>
+          <p>Opening a route shares the listed site addresses with Google Maps. Stops follow your shift order.</p>
+          <div t-foreach="routes" t-as="r" class="my-2">
+            <strong t-out="r[0]"/> · <t t-out="r[1]"/>
+            <a t-att-href="r[2]" class="ms-2" target="_blank" rel="noopener noreferrer">Open route</a>
+          </div>
+        </details>
         <p t-if="failed" class="alert alert-warning">This shift is unavailable. Check your availability and access.</p>
         <t t-foreach="[True,False]" t-as="assigned">
           <h2 class="h4 mt-4" t-out="'Assigned to me' if assigned else 'Open shifts'"/>
@@ -52,6 +60,13 @@
           <div style="min-width:1000px">
             <div class="d-flex text-white text-center py-2" style="background:#15345b">
               <strong style="width:22%">Assignment</strong><span t-foreach="days" t-as="day" t-out="day" class="flex-fill"/>
+            </div>
+            <div t-foreach="tasks" t-as="task" class="d-flex border-bottom">
+              <div class="p-3" style="width:22%"><a t-attf-href="/hub/m-project.task/{{task['id']}}" t-out="task['name']"/><div t-out="task['project']"/></div>
+              <div style="width:78%;background:repeating-linear-gradient(90deg,#d9e3ed 0 1px,transparent 1px 14.285714%)" class="py-2">
+                <div t-attf-style="margin-left:{{task['left']}}%;width:{{task['width']}}%;height:14px;border-radius:4px;background:#1a776d"/>
+                <small class="px-2" t-out="task['dates']"/>
+              </div>
             </div>
             <div t-foreach="lanes" t-as="lane" t-att-data-worker="lane['id']" class="d-flex border-bottom">
               <div class="p-3" style="width:22%"><strong t-out="lane['label']"/><div class="text-muted"><t t-out="round(lane['total'],1)"/> h</div></div>

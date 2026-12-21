@@ -66,6 +66,21 @@ class TestPlanning(TransactionCase):
         with self.assertRaises(AccessError), self.env.cr.savepoint():
             self.shifts.create(self.vals)
 
+    def test_project_controls(self):
+        self.project.write(dict(expected_cost=50, expected_revenue=90, actual_cost=55, actual_revenue=90))
+        self.assertEqual(self.project.margin_variance, -5)
+        project = self.project.native_id
+        project.write({'allow_task_dependencies': True})
+        tasks = self.env['project.task'].sudo()
+        first = tasks.create(dict(name='Frame', project_id=project.id, date_deadline=self.start+timedelta(days=2)))
+        second = tasks.create(dict(name='Paint', project_id=project.id, fh_start=self.start,
+            date_deadline=self.start+timedelta(hours=3), depend_on_ids=[Command.link(first.id)]))
+        second.action_align_dependencies()
+        self.assertEqual(second.fh_start, first.date_deadline)
+        self.assertEqual(second.date_deadline, first.date_deadline + timedelta(hours=3))
+        second.action_as_ticket()
+        self.assertTrue(second.fh_ticket)
+
     def test_views(self):
         for view in ('calendar', 'list', 'pivot', 'graph', 'form', 'search'):
             self.assertTrue(self.shifts.get_view(view_type=view)['arch'])

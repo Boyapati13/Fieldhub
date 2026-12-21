@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+from psycopg2.errors import ExclusionViolation
+from urllib.parse import urlencode
 from odoo import fields, http
 from odoo.exceptions import AccessError, ValidationError
 from odoo.http import request
@@ -8,11 +12,24 @@ class Schedule(http.Controller):
     @http.route('/fieldhub/schedule', type='http', auth='user', methods=['GET'])
     def schedule(self, **kw):
         items = []
+        itineraries = {}
+        zone = ZoneInfo(request.env.user.tz or 'UTC')
         for s, grant in request.env['fieldhub.shift']._mine():
+            local = s.start_at.replace(tzinfo=ZoneInfo('UTC')).astimezone(zone)
+            if s.member_id and s.site:
+                itineraries.setdefault(local.date().isoformat(), []).append(s.site)
             items.append(dict(id=s.id, name=s.name, site=s.site, package=s.package_id.name,
-                              project=s.project_id.name, start=fields.Datetime.context_timestamp(request.env.user, s.start_at).strftime('%a %d %b %Y %H:%M %Z'),
+                              project=s.project_id.name, start=local.strftime('%a %d %b %Y %H:%M %Z'),
                               hours=s.hours, assigned=bool(s.member_id), future=s.start_at > fields.Datetime.now()))
-        response = request.render('fieldhub_planning.schedule_page', dict(items=items, failed=kw.get('failed')))
+        routes = []
+        for date, sites in itineraries.items():
+            for i in range(0, len(sites), 4):
+                group = sites[i:i+4]
+                query = dict(api=1, destination=group[-1], travelmode='driving')
+                if len(group) > 1:
+                    query['waypoints'] = '|'.join(group[:-1])
+                routes.append((date, ' → '.join(group), 'https://www.google.com/maps/dir/?'+urlencode(query)))
+        response = request.render('fieldhub_planning.schedule_page', dict(items=items, routes=routes, failed=kw.get('failed')))
         response.headers['Cache-Control'] = 'private, no-store'
         return response
 
@@ -24,11 +41,6 @@ class Schedule(http.Controller):
         except (ValueError, AccessError, ValidationError, ExclusionViolation):
             return request.redirect('/fieldhub/schedule?failed=1')
         return request.redirect('/fieldhub/schedule')
-
-
-from datetime import datetime, time, timedelta
-from zoneinfo import ZoneInfo
-from psycopg2.errors import ExclusionViolation
 
 
 class Timeline(http.Controller):
@@ -65,10 +77,21 @@ class Timeline(http.Controller):
             lane['bars'].append(dict(id=s.id, title=s.name, project=s.project_id.name, draft=s.state == 'draft',
                 span=start.strftime('%a %H:%M')+' – '+stop.strftime('%a %H:%M'),
                 left=(start-begin).total_seconds()/6048, width=max(0.2, (stop-start).total_seconds()/6048)))
+        tasks = request.env['project.task'].search([('fh_start','<',hi), ('date_deadline','>',lo),
+            ('project_id','in',request.env['fieldhub.secure.project'].search([]).native_id.ids)])
+        task_bars = []
+        for task in tasks:
+            a, b = max(task.fh_start, lo), min(task.date_deadline, hi)
+            if a >= b:
+                continue
+            start, stop = [dt.replace(tzinfo=utc).astimezone(zone) for dt in (a,b)]
+            task_bars.append(dict(name=task.name, project=task.project_id.name, id=task.id,
+                left=(start-begin).total_seconds()/6048, width=max(0.2, (stop-start).total_seconds()/6048),
+                dates=start.strftime('%a %H:%M')+' – '+stop.strftime('%a %H:%M')))
         res = request.render('fieldhub_planning.plan_page', dict(
             week=str(begin.date()), prev=str((begin-timedelta(days=7)).date()), following=str(end.date()),
             days=[(begin+timedelta(days=i)).strftime('%a %d %b') for i in range(7)],
-            lanes=list(lanes.values()), failed=kw.get('failed'), zone=str(zone)))
+            lanes=list(lanes.values()), tasks=task_bars, failed=kw.get('failed'), zone=str(zone)))
         res.headers['Cache-Control'] = 'private, no-store'
         return res
 

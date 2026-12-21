@@ -204,3 +204,34 @@ class ProjectBudget(models.Model):
     def _variance(self):
         for p in self:
             p.margin_variance = p.actual_revenue - p.actual_cost - p.expected_revenue + p.expected_cost
+
+
+class ProjectTask(models.Model):
+    _inherit = 'project.task'
+
+    fh_start = fields.Datetime(string='Planned start', index=True, groups='base.group_user')
+    fh_ticket = fields.Boolean(string='Support ticket', copy=False, groups='base.group_user')
+    fh_ticket_state = fields.Selection([('new','New'), ('working','In progress'), ('waiting','Waiting for customer'),
+                                        ('resolved','Resolved')], default='new', copy=False, groups='base.group_user')
+
+    def action_as_ticket(self):
+        self.check_access('write')
+        self.write({'fh_ticket': True, 'fh_ticket_state': 'new'})
+        return {'type':'ir.actions.act_window', 'res_model':'project.task', 'res_id':self.ensure_one().id,
+                'view_mode':'form', 'name':'Support ticket'}
+
+    def action_align_dependencies(self):
+        self.check_access('write')
+        # Sort the selected tasks by their predecessors. Never reschedule hidden or unselected tasks.
+        pending = self
+        while pending:
+            ready = pending.filtered(lambda task: not (task.depend_on_ids & pending))
+            if not ready:
+                raise ValidationError('Circular dependencies.')
+            for task in ready:
+                due = max(filter(None, task.depend_on_ids.mapped('date_deadline')), default=None)
+                if due and task.fh_start and task.date_deadline and due > task.fh_start:
+                    if task.date_deadline <= task.fh_start:
+                        raise ValidationError('Deadline must follow the planned start.')
+                    task.write({'fh_start': due, 'date_deadline': due + (task.date_deadline-task.fh_start)})
+            pending -= ready
