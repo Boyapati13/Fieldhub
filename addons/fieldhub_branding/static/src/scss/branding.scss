@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+.fieldhub-login, .fieldhub-backend {
+    --fh-navy: #15345b;
+    --fh-orange: #f58a20;
+    --fh-paper: #f3f6f9;
+    --fh-grid: rgba(21, 52, 91, .09);
+    --fh-major-grid: rgba(21, 52, 91, .12);
+}
+@mixin fieldhub-paper {
+    background-color: var(--fh-paper);
+    background-image: linear-gradient(var(--fh-major-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--fh-major-grid) 1px, transparent 1px),
+        linear-gradient(var(--fh-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--fh-grid) 1px, transparent 1px);
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+.fieldhub-login #wrapwrap {
+    @include fieldhub-paper;
+    min-height: 100vh;
+}
+.fieldhub-login .o_database_list {
+    width: calc(100% - 1rem);
+    max-width: 420px !important;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(21, 52, 91, .15);
+    border-top: 5px solid var(--fh-orange) !important;
+}
+.fieldhub-login-brand img { max-width: 100%; height: auto; }
+.fieldhub-login .btn-primary, .fieldhub-backend .btn-primary {
+    --bs-btn-bg: #15345b;
+    --bs-btn-border-color: #15345b;
+    --bs-btn-color: #fff;
+    --bs-btn-hover-bg: #244b75;
+    --bs-btn-hover-border-color: #244b75;
+    --bs-btn-active-bg: #102945;
+    --bs-btn-active-border-color: #102945;
+    --bs-btn-focus-shadow-rgb: 245, 138, 32;
+}
+.fieldhub-backend .o_main_navbar {
+    background: var(--fh-navy);
+    border-bottom: 3px solid var(--fh-orange);
+}
+.fieldhub-backend .o_main_navbar .o_menu_brand,
+.fieldhub-backend .o_main_navbar .o_menu_toggle,
+.fieldhub-backend .o_main_navbar .o_nav_entry { color: #fff; }
+.fieldhub-backend .o_main_navbar .o_menu_brand::before {
+    content: 'FieldHub / ';
+    color: #fff;
+    font-weight: 700;
+}
+.fieldhub-backend .o_action_manager { @include fieldhub-paper; }
+.fieldhub-backend .o_control_panel { border-bottom: 2px solid var(--fh-orange); }
