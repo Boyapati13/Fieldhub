@@ -1,0 +1,38 @@
+name: FieldHub integration
+on:
+  push:
+    branches: [fieldhub-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fieldhub
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: fieldhub_test
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U fieldhub" --health-interval=5s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libldap2-dev libsasl2-dev libpq-dev libxml2-dev libxslt1-dev libjpeg-dev
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+      - name: Install, test and upgrade
+        env:
+          PGPASSWORD: local_ci_only
+        run: |
+          run_server() {
+            .venv/bin/python odoo-bin --db_host=127.0.0.1 --db_user=fieldhub -d fieldhub_test --stop-after-init "$@"
+          }
+          run_server -i fieldhub_access,fieldhub_branding,sale_management,purchase,stock,hr_timesheet,crm,hr_attendance,hr_expense,fleet,maintenance,mrp --test-enable --test-tags /fieldhub_access,/fieldhub_branding
+          run_server -u fieldhub_access,fieldhub_branding
