@@ -124,5 +124,25 @@ class TestSchedulePage(HttpCase):
                     !editor.querySelector('[name="package"]')) {
                 throw new Error('Planning controls missing');
             }
+            const changed = document.querySelector('#fh-change');
+            changed.addEventListener('submit', event => event.preventDefault());
+            const board = document.querySelector('#fh-board');
+            const bar = document.createElement('div');
+            bar.setAttribute('draggable', 'true');
+            bar.dataset.shift = '55';
+            board.append(bar);
+            const transfer = new DataTransfer();
+            bar.dispatchEvent(new DragEvent('dragstart', {bubbles:true, dataTransfer:transfer}));
+            board.querySelector('[data-worker="0"]').dispatchEvent(new DragEvent('drop', {bubbles:true, dataTransfer:transfer}));
+            if (changed.elements.namedItem('shift').value !== '55' ||
+                changed.elements.namedItem('command').value !== 'assign') throw new Error('Draft drag failed');
+            Object.defineProperty(navigator, 'onLine', {configurable:true, value:false});
+            editor.elements.namedItem('package').add(new Option('Test package', '1', true, true));
+            editor.elements.namedItem('title').value = 'Test';
+            editor.elements.namedItem('start').value = '2030-07-08T09:00';
+            editor.requestSubmit();
+            if (document.querySelectorAll('#fh-queue li').length !== 1) throw new Error('Offline draft missing');
+            document.querySelector('#fh-queue button').click();
+            delete navigator.onLine;
             console.log('test successful');
-        """, login='admin', ready="document.querySelector('#fh-board') !== null")
+        """, login='admin', ready="document.readyState === 'complete' && document.querySelector('#fh-board') !== null")

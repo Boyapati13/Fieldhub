@@ -7,7 +7,9 @@
       <div style="background:#15345b;border-bottom:4px solid #f58a20" class="p-3 text-white">
         <div class="container d-flex justify-content-between"><strong>FieldHub</strong><a class="text-white" href="/fieldhub">My projects</a></div>
       </div>
-      <div class="container py-4">
+      <div class="container py-4" id="fh-schedule" t-att-data-version="version">
+        <p hidden="hidden" class="alert alert-info" role="status" id="fh-update">Your schedule changed. <a href="/fieldhub/schedule">Refresh to review</a></p>
+        <script src="/fieldhub_planning/static/src/updates.js" defer="defer"/>
         <h1>My schedule</h1>
         <details t-if="routes" class="p-3 bg-white rounded my-3">
           <summary>Daily itineraries</summary>

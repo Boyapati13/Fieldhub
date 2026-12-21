@@ -22,7 +22,7 @@ Reference pages [Planning](https://www.odoo.com/app/planning-features) and [Proj
 | Open work and repetition | Claim and release, reusable duration and role, daily, weekly or fortnightly drafts, previous week copies | Finite copies. No indefinite series or automatic shift swaps |
 | Site dispatch | Site address, task and order links, personal daily itineraries in shift order | Opening a route explicitly shares addresses with Google Maps. No embedded live fleet tracking or route optimisation |
 | Disconnected work | Already open timeline retains draft additions and edits in memory and attempts batch sync on reconnect | No offline cold start or durable local store. Keep tab open. Conflicts reject the batch |
-| Schedule communications | Scoped portal and queued email on publish | Requires mail delivery. No device push guarantee |
+| Schedule communications | Scoped portal, one-minute change checks while open and queued email on publish | Requires mail delivery. No device push guarantee |
 | Planning analytics | Hours allocated, worked, billable, remaining and progress. Native charts, pivots and export facilities | Billing hours are entered, not automatically posted |
 | Project essentials | Native stages, priorities, task properties, colours, labels, multi-project filters, responsive web UI, automation engine | Configure automation rules, mobile access and permissions per deployment |
 | Project views | Native calendar, Kanban and list, spreadsheet import/export, batch actions. FieldHub weekly timeline with tasks, dependencies, progress and leave checks on drag | No full Enterprise Gantt or automatic critical path. Use Schedule after dependencies to align dates |

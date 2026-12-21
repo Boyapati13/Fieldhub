@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 from datetime import datetime, time, timedelta
+import hashlib
 from zoneinfo import ZoneInfo
 from psycopg2.errors import ExclusionViolation
 from urllib.parse import urlencode
@@ -30,7 +31,7 @@ class Schedule(http.Controller):
                 if len(group) > 1:
                     query['waypoints'] = '|'.join(group[:-1])
                 routes.append((date, ' → '.join(group), 'https://www.google.com/maps/dir/?'+urlencode(query)))
-        response = request.render('fieldhub_planning.schedule_page', dict(items=items, routes=routes, failed=kw.get('failed')))
+        response = request.render('fieldhub_planning.schedule_page', dict(items=items, routes=routes, version=hashlib.sha256(repr(items).encode()).hexdigest(), failed=kw.get('failed')))
         response.headers['Cache-Control'] = 'private, no-store'
         return response
 
