@@ -54,6 +54,32 @@
             <button type="submit" class="btn btn-primary">Copy previous week as drafts</button>
           </form>
         </div>
+        <details class="bg-white shadow-sm rounded p-3 mb-3">
+          <summary class="fw-bold">Draft editor · works during connection loss</summary>
+          <p>Keep this tab open. Changes stay in memory and sync together on reconnect. Closing or reloading discards unsent edits.</p>
+          <form id="fh-editor" class="row g-2 align-items-end">
+            <label class="col-md-4">Draft
+              <select class="form-select" name="draft">
+                <option value="">New shift</option>
+                <option t-foreach="drafts" t-as="d" t-att-value="d['id']" t-att-data-name="d['name']" t-att-data-role="d['role']" t-att-data-package="d['package']"
+                        t-att-data-start="d['start']" t-att-data-hours="d['hours']" t-att-data-version="d['version']" t-out="d['name'] + ' · ' + d['start']"/>
+              </select>
+            </label>
+            <label class="col-md-4">Work package<select class="form-select" name="package" required="required">
+              <option t-foreach="packages" t-as="pack" t-att-value="pack[0]" t-out="pack[1]"/>
+            </select></label>
+            <label class="col-md-4">Shift name<input class="form-control" name="title" maxlength="160" required="required"/></label>
+            <label class="col-md-3">Role<select class="form-select" name="role">
+              <option t-foreach="roles" t-as="role" t-att-value="role[0]" t-out="role[1]"/>
+            </select></label>
+            <label class="col-md-4">Start<input type="datetime-local" class="form-control" name="start" required="required"/></label>
+            <label class="col-md-2">Hours<input type="number" min="0.01" max="24" step="any" value="8" class="form-control" name="hours" required="required"/></label>
+            <div class="col-md-3"><button type="submit" class="btn btn-primary">Save draft</button>
+              <button type="button" class="btn btn-light" id="fh-retry">Retry sync</button></div>
+          </form>
+          <p id="fh-sync" class="mt-2" role="status"/>
+          <ul id="fh-queue"/>
+        </details>
         <p>Drag an orange draft to a person or to Open shifts. Published shifts appear in navy. Times in <t t-out="zone"/>.</p>
         <p t-if="failed" class="alert alert-warning">No change made. Check role, work package and availability.</p>
         <div class="overflow-auto rounded shadow-sm bg-white">

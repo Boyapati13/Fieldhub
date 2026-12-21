@@ -26,6 +26,8 @@ class Shift(models.Model):
     _inherit = 'fieldhub.scoped'
     _description = 'Project shift'
     _order = 'start_at, id'
+    edit_key = fields.Char(copy=False, readonly=True)
+    _edit_unique = models.Constraint('UNIQUE(edit_key)', 'Update already saved.')
 
     name = fields.Char(required=True)
     package_id = fields.Many2one('fieldhub.work.package', required=True, ondelete='restrict', index=True)
@@ -113,6 +115,40 @@ class Shift(models.Model):
             if s.member_id and not (s._eligible(s.member_id) and s._available(s.member_id)):
                 raise ValidationError('Check assignment, role, time off and overlapping shifts.')
 
+    @api.model
+    def _save_drafts(self, edits, zone):
+        from datetime import datetime
+        from uuid import UUID
+        from math import isfinite
+        for change in edits:
+            if not isinstance(change, dict):
+                raise ValueError()
+            nonce = str(UUID(change['key']))
+            if self.search_count([('edit_key', '=', nonce)]):
+                continue
+            local = datetime.strptime(change['start'], '%Y-%m-%dT%H:%M')
+            start = local.replace(tzinfo=zone).astimezone(ZoneInfo('UTC')).replace(tzinfo=None)
+            duration = float(change['hours'])
+            if not isfinite(duration) or not 0 < duration <= 24 or not 2000 <= start.year <= 2099:
+                raise ValueError()
+            name = str(change['name']).strip()
+            if not 1 <= len(name) <= 160 or change['role'] not in dict(STAFF):
+                raise ValueError()
+            package = self.env['fieldhub.work.package'].browse(int(change['package'])).exists()
+            if not package:
+                raise AccessError('Package unavailable.')
+            package.check_access('read')
+            vals = dict(name=name, role=change['role'], start_at=start,
+                        end_at=start+timedelta(hours=duration), edit_key=nonce)
+            if change['id']:
+                shift = self.browse(int(change['id'])).exists()
+                if (not shift or shift.state != 'draft' or shift.package_id != package
+                        or shift.write_date.isoformat() != change['version']):
+                    raise ValidationError('Draft changed.')
+                shift.write(vals)
+            else:
+                self.create(dict(vals, package_id=package.id, state='draft'))
+
     def action_plan(self):
         self.check_access('write')
         self._check_workspace()
@@ -152,7 +188,7 @@ class Shift(models.Model):
                 if grant.user_id.email and s._eligible(grant):
                     self.env['mail.mail'].sudo().with_context({}).create({
                         'subject': 'FieldHub schedule update', 'email_to': grant.user_id.email, 'auto_delete': True,
-                        'body_html': Markup('<a href="%s/fieldhub/schedule">Review your schedule and open shifts</a>') % self.get_base_url()})
+                        'body_html': Markup('<a href="%s/fieldhub/schedule">Review your schedule and open shifts</a>') % s.get_base_url()})
 
     def action_cancel(self):
         self.write({'state': 'cancelled'})

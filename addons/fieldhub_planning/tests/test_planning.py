@@ -81,6 +81,25 @@ class TestPlanning(TransactionCase):
         second.action_as_ticket()
         self.assertTrue(second.fh_ticket)
 
+    def test_draft_sync(self):
+        from zoneinfo import ZoneInfo
+        from uuid import uuid4
+        zone = ZoneInfo('Europe/Malta')
+        data = dict(id='', key=str(uuid4()), name='Wall survey', package=self.a.id,
+                    role='employee', start='2030-07-08T09:00', hours=4)
+        self.shifts._save_drafts([data], zone)
+        self.shifts._save_drafts([data], zone)
+        row = self.shifts.search([('edit_key','=',data['key'])])
+        self.assertEqual(len(row), 1)
+        self.assertEqual(row.start_at.hour, 7)
+        edit = dict(data, key=str(uuid4()), id=row.id, version=row.write_date.isoformat(), hours=5)
+        self.shifts._save_drafts([edit], zone)
+        self.assertEqual(row.hours, 5)
+        with self.assertRaises(ValidationError):
+            self.shifts._save_drafts([dict(edit,key=str(uuid4()),version='stale')], zone)
+        with self.assertRaises(AccessError):
+            self.portal._save_drafts([dict(data,key=str(uuid4()))], zone)
+
     def test_views(self):
         for view in ('calendar', 'list', 'pivot', 'graph', 'form', 'search'):
             self.assertTrue(self.shifts.get_view(view_type=view)['arch'])

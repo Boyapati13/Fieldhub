@@ -3,6 +3,7 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from psycopg2.errors import ExclusionViolation
 from urllib.parse import urlencode
+from .planning import STAFF
 from odoo import fields, http
 from odoo.exceptions import AccessError, ValidationError
 from odoo.http import request
@@ -77,6 +78,10 @@ class Timeline(http.Controller):
             lane['bars'].append(dict(id=s.id, title=s.name, project=s.project_id.name, draft=s.state == 'draft',
                 span=start.strftime('%a %H:%M')+' – '+stop.strftime('%a %H:%M'),
                 left=(start-begin).total_seconds()/6048, width=max(0.2, (stop-start).total_seconds()/6048)))
+        drafts = [dict(id=s.id, name=s.name, package=s.package_id.id, role=s.role,
+                       start=s.start_at.replace(tzinfo=utc).astimezone(zone).strftime('%Y-%m-%dT%H:%M'),
+                       hours=s.hours, version=s.write_date.isoformat()) for s in shifts if s.state == 'draft']
+        packages = [(p.id, p.project_id.name+' / '+p.name) for p in request.env['fieldhub.work.package'].search([])]
         tasks = request.env['project.task'].search([('fh_start','<',hi), ('date_deadline','>',lo),
             ('project_id','in',request.env['fieldhub.secure.project'].search([]).native_id.ids)])
         task_bars = []
@@ -91,7 +96,7 @@ class Timeline(http.Controller):
         res = request.render('fieldhub_planning.plan_page', dict(
             week=str(begin.date()), prev=str((begin-timedelta(days=7)).date()), following=str(end.date()),
             days=[(begin+timedelta(days=i)).strftime('%a %d %b') for i in range(7)],
-            lanes=list(lanes.values()), tasks=task_bars, failed=kw.get('failed'), zone=str(zone)))
+            lanes=list(lanes.values()), tasks=task_bars, drafts=drafts, packages=packages, roles=STAFF, failed=kw.get('failed'), zone=str(zone)))
         res.headers['Cache-Control'] = 'private, no-store'
         return res
 
@@ -123,3 +128,17 @@ class Timeline(http.Controller):
         except (ValueError, AccessError, ValidationError, ExclusionViolation):
             return request.redirect(target + '&failed=1')
         return request.redirect(target)
+
+    @http.route('/fieldhub/plan/save', type='http', auth='user', methods=['POST'], csrf=True)
+    def save(self, payload='', **kw):
+        import json
+        zone, _ = self._week('')
+        try:
+            edits = json.loads(payload)
+            if not isinstance(edits, list) or not 1 <= len(edits) <= 100:
+                raise ValueError()
+            with request.env.cr.savepoint():
+                request.env['fieldhub.shift']._save_drafts(edits, zone)
+        except (AccessError, ValidationError, ValueError, TypeError, KeyError, OverflowError, ExclusionViolation):
+            return request.make_json_response({'saved': False}, status=409)
+        return request.make_json_response({'saved': True})
