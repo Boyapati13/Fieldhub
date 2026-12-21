@@ -42,12 +42,18 @@ class TestAccess(TransactionCase):
             'group_ids': [Command.set([self.env.ref('fieldhub_access.group_company_admin').id])]})
         projects = self.env['fieldhub.secure.project'].with_user(admin)
         self.assertFalse(projects.search([]))
+        admin.sudo().group_ids = [Command.link(self.env.ref('project.group_project_manager').id)]
+        native = self.env['project.project'].with_user(admin)
+        criteria = [('id', '=', self.p.native_id.id)]
+        self.assertFalse(native.search(criteria))
         self.w.admin_ids = [Command.link(admin.id)]
+        self.assertTrue(native.search(criteria))
         self.assertEqual(set(projects.search([]).ids), {self.p.id, self.q.id})
         with self.assertRaises(AccessError):
             self.w.with_user(admin).write({'enabled': False})
         self.assertFalse(self.env['project.project'].with_user(self.user).search([('id', '=', self.p.native_id.id)]))
         self.w.admin_ids = [Command.clear()]
+        self.assertFalse(native.search(criteria))
         self.assertFalse(projects.search([]))
 
     def test_review(self):
@@ -68,6 +74,26 @@ class TestAccess(TransactionCase):
         grant.active = False
         with self.assertRaises(AccessError):
             work._perform(self.a.id, 'submit', 'Revoked')
+
+    def test_new_account(self):
+        from unittest.mock import patch
+        address = 'new-architect@example.com'
+        invitation = self.env['fieldhub.invitation'].sudo().create(dict(self.values, email=address, role='architect'))
+        with patch.object(type(self.env['res.users']), '_action_reset_password') as activation:
+            invitation.action_send()
+        activation.assert_called_once_with(signup_type='signup')
+        user = invitation.recipient_id
+        self.assertTrue(user.share)
+        self.assertFalse(user.sudo().has_group('base.group_user'))
+        self.assertFalse(self.grants.with_user(user)._current())
+        message = self.env['mail.mail'].sudo().search([
+            ('email_to', '=', address), ('subject', '=', 'FieldHub project invitation')], limit=1)
+        from lxml import html
+        code = html.fromstring(message.body_html).xpath('//code/text()')[0]
+        invitation.flush_recordset()
+        invitation.with_user(user)._redeem(code)
+        self.assertEqual(self.grants.with_user(user)._current().package_ids, self.a)
+        self.assertFalse(self.grants.with_user(user)._current()._authorize(self.b, 'view'))
 
     def test_send_cancel(self):
         invitation = self.env['fieldhub.invitation'].sudo().create(dict(self.values, email=self.user.email))

@@ -56,6 +56,10 @@ class Scoped(models.AbstractModel):
 
     @api.model_create_multi
     def create(self, vals_list):
+        if self._fields['workspace_id'].related:
+            # Always derive the company from the project, even for direct ORM calls.
+            if any('workspace_id' in vals for vals in vals_list) or 'default_workspace_id' in self.env.context:
+                raise AccessError('Workspace is derived from the project.')
         records = super().create(vals_list)
         records._check_workspace()
         return records
@@ -207,7 +211,10 @@ class Invitation(models.Model):
         rec = self.sudo().browse(row[0])
         rec.invalidate_recordset()
         now = fields.Datetime.now()
-        if (rec.consumed or rec.recipient_id.id != user.id or rec.token_digest != digest
+        if (not user.active or user._is_public()
+                or (rec.role in ('employee', 'manager') and rec.workspace_id.company_id not in user.sudo().company_ids)
+                or (rec.role not in ('employee', 'manager') and not user.share)
+                or rec.consumed or rec.recipient_id.id != user.id or rec.token_digest != digest
                 or email_normalize(user.email) != email_normalize(rec.email)
                 or not rec.expires_at or rec.expires_at <= now or (rec.access_until and rec.access_until <= now)):
             raise AccessError('Invalid code.')
