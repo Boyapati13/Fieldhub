@@ -54,6 +54,11 @@
             <button type="submit" class="btn btn-primary">Copy previous week as drafts</button>
           </form>
         </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-lg-3" t-foreach="[('Allocated hours',allocated),('Open shifts',open_count),('Published',published),('Tasks',len(tasks))]" t-as="kpi">
+            <div class="bg-white border rounded p-3"><strong style="color:#15345b" class="fs-4 me-2" t-out="kpi[1]"/><t t-out="kpi[0]"/></div>
+          </div>
+        </div>
         <details class="bg-white shadow-sm rounded p-3 mb-3">
           <summary class="fw-bold">Draft editor · works during connection loss</summary>
           <p>Keep this tab open. Changes stay in memory and sync together on reconnect. Closing or reloading discards unsent edits.</p>
@@ -80,21 +85,23 @@
           <p id="fh-sync" class="mt-2" role="status"/>
           <ul id="fh-queue"/>
         </details>
-        <p>Drag an orange draft to a person or to Open shifts. Published shifts appear in navy. Times in <t t-out="zone"/>.</p>
+        <p>Drag a green task to a day in the header to change its start date. Drag an orange draft to a person or to Open shifts. Published shifts appear in navy. Times in <t t-out="zone"/>.</p>
         <p t-if="failed" class="alert alert-warning">No change made. Check role, work package and availability.</p>
         <div class="overflow-auto rounded shadow-sm bg-white">
           <div style="min-width:1000px">
             <div class="d-flex text-white text-center py-2" style="background:#15345b">
-              <strong style="width:22%">Assignment</strong><span t-foreach="days" t-as="day" t-out="day" class="flex-fill"/>
+              <strong style="width:22%">Assignment</strong><span t-foreach="days" t-as="day" t-att-data-day="str(day_index)" t-out="day" style="width:11.142857%"/>
             </div>
             <div t-foreach="tasks" t-as="task" class="d-flex border-bottom">
               <div class="p-3" style="width:22%"><a t-attf-href="/hub/m-project.task/{{task['id']}}" t-out="task['name']"/><div t-out="task['project']"/></div>
               <div style="width:78%;background:repeating-linear-gradient(90deg,#d9e3ed 0 1px,transparent 1px 14.285714%)" class="py-2">
-                <div t-attf-style="margin-left:{{task['left']}}%;width:{{task['width']}}%;height:14px;border-radius:4px;background:#1a776d"/>
+                <div draggable="true" t-att-data-task="task['id']" t-attf-style="cursor:grab;margin-left:{{task['left']}}%;width:{{task['width']}}%;height:14px;border-radius:4px;background:#1a776d"/>
                 <small class="px-2" t-out="task['dates']"/>
+                <small><t t-out="task['actual']"/> / <t t-out="task['planned']"/> h · <t t-out="task['percent']"/>%</small>
+                <small t-if="task['blocked_by']" class="ms-2">After <t t-out="task['blocked_by']"/></small>
               </div>
             </div>
-            <div t-foreach="lanes" t-as="lane" t-att-data-worker="lane['id']" class="d-flex border-bottom">
+            <div t-foreach="lanes" t-as="lane" t-att-data-worker="str(lane['id'])" class="d-flex border-bottom">
               <div class="p-3" style="width:22%"><strong t-out="lane['label']"/><div class="text-muted"><t t-out="round(lane['total'],1)"/> h</div></div>
               <div style="width:78%;background:repeating-linear-gradient(90deg,#d9e3ed 0 1px,transparent 1px 14.285714%)" class="py-2">
                 <div t-foreach="lane['bars']" t-as="bar" class="mb-1">

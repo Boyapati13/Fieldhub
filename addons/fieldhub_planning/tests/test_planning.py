@@ -115,3 +115,14 @@ class TestSchedulePage(HttpCase):
         page = self.url_open('/fieldhub/plan')
         self.assertEqual(page.status_code, 200)
         self.assertIn('Weekly timeline', page.text)
+
+    def test_planner_browser(self):
+        self.browser_js('/fieldhub/plan', """
+            const editor = document.querySelector('#fh-editor');
+            if (!editor || document.querySelectorAll('#fh-board [data-day]').length !== 7 ||
+                    !document.querySelector('[data-worker="0"]') ||
+                    !editor.querySelector('[name="package"]')) {
+                throw new Error('Planning controls missing');
+            }
+            console.log('test successful');
+        """, login='admin', ready="document.querySelector('#fh-board') !== null")

@@ -92,8 +92,12 @@ class Timeline(http.Controller):
             start, stop = [dt.replace(tzinfo=utc).astimezone(zone) for dt in (a,b)]
             task_bars.append(dict(name=task.name, project=task.project_id.name, id=task.id,
                 left=(start-begin).total_seconds()/6048, width=max(0.2, (stop-start).total_seconds()/6048),
+                planned=task.allocated_hours, actual=task.effective_hours, percent=round(task.progress*100),
+                blocked_by=', '.join(task.depend_on_ids.mapped('name')),
                 dates=start.strftime('%a %H:%M')+' – '+stop.strftime('%a %H:%M')))
         res = request.render('fieldhub_planning.plan_page', dict(
+            allocated=round(sum(lane['total'] for lane in lanes.values()),1), open_count=len(lanes[0]['bars']),
+            published=len(shifts.filtered(lambda r: r.state == 'published')),
             week=str(begin.date()), prev=str((begin-timedelta(days=7)).date()), following=str(end.date()),
             days=[(begin+timedelta(days=i)).strftime('%a %d %b') for i in range(7)],
             lanes=list(lanes.values()), tasks=task_bars, drafts=drafts, packages=packages, roles=STAFF, failed=kw.get('failed'), zone=str(zone)))
@@ -115,6 +119,27 @@ class Timeline(http.Controller):
                         start = row.start_at.replace(tzinfo=ZoneInfo('UTC')).astimezone(zone) + timedelta(days=7)
                         start = start.astimezone(ZoneInfo('UTC')).replace(tzinfo=None)
                         row.copy({'start_at': start, 'end_at': start+(row.end_at-row.start_at), 'state':'draft'})
+                elif command == 'move_task':
+                    record = request.env['project.task'].browse(int(shift)).exists()
+                    if not record or not record.fh_start or not record.date_deadline:
+                        raise AccessError('Select a scheduled task.')
+                    record.check_access('write')
+                    project = request.env['fieldhub.secure.project'].search([('native_id','=',record.project_id.id)], limit=1)
+                    if not project or not 0 <= int(member) <= 6:
+                        raise AccessError('Outside the project schedule.')
+                    project._check_workspace()
+                    utc = ZoneInfo('UTC')
+                    local = record.fh_start.replace(tzinfo=utc).astimezone(zone)
+                    dest = begin + timedelta(days=int(member))
+                    start = local.replace(year=dest.year, month=dest.month, day=dest.day).astimezone(utc).replace(tzinfo=None)
+                    end = start + (record.date_deadline-record.fh_start)
+                    if any(d and d > start for d in record.depend_on_ids.mapped('date_deadline')):
+                        raise ValidationError('Dependency conflict.')
+                    if request.env['hr.leave'].sudo().search_count([
+                            ('employee_id.user_id','in',record.user_ids.ids), ('state','=','validate'),
+                            ('date_from','<',end), ('date_to','>',start)]):
+                        raise ValidationError('Time off conflict.')
+                    record.write({'fh_start':start, 'date_deadline':end})
                 elif command == 'assign':
                     row = model.browse(int(shift)).exists()
                     if not row or row.state != 'draft':

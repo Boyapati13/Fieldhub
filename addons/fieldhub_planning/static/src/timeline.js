@@ -100,3 +100,28 @@
         }
     });
 })();
+
+(() => {
+    const form = document.querySelector('#fh-change');
+    let task;
+    for (const bar of document.querySelectorAll('[data-task]')) {
+        bar.addEventListener('dragstart', event => {
+            task = bar.dataset.task;
+            event.dataTransfer.setData('text/plain', task);
+        });
+        bar.addEventListener('dragend', () => { task = null; });
+    }
+    for (const day of document.querySelectorAll('#fh-board [data-day]')) {
+        day.addEventListener('dragover', event => {
+            if (task) event.preventDefault();
+        });
+        day.addEventListener('drop', event => {
+            if (!task) return;
+            event.preventDefault();
+            form.elements.namedItem('shift').value = task;
+            form.elements.namedItem('member').value = day.dataset.day;
+            form.elements.namedItem('command').value = 'move_task';
+            form.requestSubmit();
+        });
+    }
+})();
