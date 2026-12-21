@@ -1,0 +1,63 @@
+<odoo>
+  <template id="workspace" name="FieldHub workspace">
+    <t t-call="web.frontend_layout" title="'FieldHub | Projects'" no_header="True" no_footer="True" body_classname.f="fieldhub-login">
+      <header class="p-3 text-white" style="background:#15345b;border-bottom:4px solid #f58a20">
+        <div class="container d-flex justify-content-between align-items-center">
+          <strong class="fs-4">Field<span style="color:#f58a20">Hub</span></strong>
+          <a class="text-white" href="/web/session/logout?redirect=/web/login">Sign out</a>
+        </div>
+      </header>
+      <main class="container py-4">
+        <h1 style="color:#15345b">My projects</h1>
+        <p t-if="failed" class="alert alert-warning" role="alert">This request could not be completed. Check your account and access with your company administrator.</p>
+        <details class="bg-white border rounded p-3 mb-4" t-att-open="'open' if not cards else None">
+          <summary class="fw-bold">Join a project</summary>
+          <form action="/fieldhub/invitations/accept" method="post" class="mt-3">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <label for="code">Invitation code from your email</label>
+            <div class="input-group">
+              <input id="code" class="form-control" type="password" name="token" autocomplete="one-time-code" required="required"/>
+              <button class="btn btn-primary">Accept invitation</button>
+            </div>
+          </form>
+        </details>
+        <p t-if="not cards">No active project assignments.</p>
+        <div class="row g-4">
+          <article t-foreach="cards" t-as="c" class="col-12 col-lg-6">
+            <div class="bg-white rounded shadow-sm p-4" style="border-top:4px solid #f58a20">
+              <div class="small text-muted"><t t-out="c['company']"/> · <t t-out="c['role']"/></div>
+              <h2 class="mt-2" t-out="c['name']"/>
+              <p t-if="not c['packages']">No work packages assigned.</p>
+              <section t-foreach="c['packages']" t-as="p" class="mt-3 pt-3 border-top">
+                <h3 class="fs-5" t-out="p['name']"/>
+                <p t-out="p['brief']"/>
+                <form t-if="p['submit']" method="post" action="/fieldhub/work">
+                  <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                  <input type="hidden" name="package" t-att-value="p['id']"/>
+                  <label class="d-block">Progress update<textarea class="form-control" name="note" maxlength="4000" required="required"/></label>
+                  <button class="btn btn-primary my-2" name="action" value="submit">Submit for review</button>
+                </form>
+                <div t-foreach="p['entries']" t-as="e" class="border rounded p-3 mt-2 text-break">
+                  <p t-out="e['note']"/>
+                  <span t-if="e['approved']" class="text-success">Approved</span>
+                  <form t-elif="e['review']" method="post" action="/fieldhub/work">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="package" t-att-value="p['id']"/>
+                    <input type="hidden" name="item" t-att-value="e['id']"/>
+                    <button class="btn btn-primary" name="action" value="approve">Approve update</button>
+                  </form>
+                  <span t-else="">Pending review</span>
+                </div>
+              </section>
+            </div>
+          </article>
+        </div>
+      </main>
+    </t>
+  </template>
+  <template id="home_link" inherit_id="portal.portal_my_home">
+    <xpath expr="//div[hasclass('o_portal_my_home')]" position="inside">
+      <a class="btn btn-primary my-3" href="/fieldhub">FieldHub projects and invitations</a>
+    </xpath>
+  </template>
+</odoo>

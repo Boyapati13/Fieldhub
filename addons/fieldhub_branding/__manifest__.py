@@ -1,5 +1,6 @@
 {
     'name': 'FieldHub Branding',
+    'author': 'FieldHub',
     'version': '20.0.1.0.0',
     'summary': 'Construction ERP visual identity',
     'license': 'LGPL-3',

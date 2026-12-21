@@ -1,9 +1,10 @@
 {
-'name': 'FieldHub Access',
-'version': '20.0.1.0.0',
-'license': 'LGPL-3',
-'depends': ['base', 'portal', 'auth_signup'],
-'data': ['security/groups.xml', 'security/ir.model.access.csv', 'security/rules.xml'],
-'installable': True,
-'application': True,
+    'name': 'FieldHub Access',
+    'author': 'FieldHub',
+    'version': '20.0.2.0.0',
+    'license': 'LGPL-3',
+    'depends': ['project', 'auth_signup', 'portal', 'fieldhub_branding'],
+    'data': ['security/groups.xml', 'security/ir.access.csv',
+             'views/admin.xml', 'views/portal.xml'],
+    'application': True,
 }
