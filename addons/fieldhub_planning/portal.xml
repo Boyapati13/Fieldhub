@@ -48,7 +48,7 @@
         <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
           <h1 class="h3 me-auto mb-0">Weekly timeline</h1>
           <a class="btn btn-light" t-attf-href="?day={{prev}}">Previous</a><a href="/fieldhub/plan">Today</a><a class="btn btn-light" t-attf-href="?day={{following}}">Next</a>
-          <form id="fh-change" action="/fieldhub/plan/change" method="post">
+          <form id="fh-change" class="o_no_wait_lazy_js" action="/fieldhub/plan/change" method="post">
             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <input type="hidden" name="day" t-att-value="week"/>
             <input type="hidden" name="member"/><input type="hidden" name="shift"/>
@@ -64,7 +64,7 @@
         <details class="bg-white shadow-sm rounded p-3 mb-3">
           <summary class="fw-bold">Draft editor · works during connection loss</summary>
           <p>Keep this tab open. Changes stay in memory and sync together on reconnect. Closing or reloading discards unsent edits.</p>
-          <form id="fh-editor" class="row g-2 align-items-end">
+          <form id="fh-editor" class="o_no_wait_lazy_js row g-2 align-items-end">
             <label class="col-md-4">Draft
               <select class="form-select" name="draft">
                 <option value="">New shift</option>
