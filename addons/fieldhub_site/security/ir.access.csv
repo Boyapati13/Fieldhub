@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+admin_site,Site registers,fieldhub.site.record,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]),('workspace_id.company_id','in',company_ids),('workspace_id.enabled','=',True)]"
+master_site,All site registers,fieldhub.site.record,fieldhub_access.group_master,cru,
