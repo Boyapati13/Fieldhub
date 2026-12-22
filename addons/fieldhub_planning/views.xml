@@ -113,7 +113,7 @@
     <field name="inherit_id" ref="fieldhub_access.secure_project_form"/>
     <field name="arch" type="xml">
       <xpath expr="//sheet" position="inside">
-        <group string="Budget comparison · manual figures">
+        <group string="Budget comparison · actuals from accounting">
           <field name="currency_id" invisible="1"/><field name="expected_cost"/><field name="actual_cost"/>
           <field name="expected_revenue"/><field name="actual_revenue"/><field name="margin_variance"/>
         </group>

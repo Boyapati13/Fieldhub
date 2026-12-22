@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="shift_form_advanced" model="ir.ui.view">
+        <field name="name">fieldhub.shift.advanced</field>
+        <field name="model">fieldhub.shift</field>
+        <field name="inherit_id" ref="shift_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Site and repetition">
+                    <group><field name="trade"/><field name="required_certificate"/></group>
+                    <group><field name="recur"/><field name="recur_until" invisible="recur == 'none'"/>
+                        <field name="series_id" invisible="not series_id"/>
+                        <button name="action_generate" type="object" string="Create upcoming shifts" invisible="recur == 'none' or not id"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="template_form" model="ir.ui.view">
+        <field name="name">fieldhub.shift.template.form</field>
+        <field name="model">fieldhub.shift.template</field>
+        <field name="arch" type="xml"><form><sheet><group><group><field name="name"/><field name="workspace_id"/><field name="role"/><field name="trade"/></group><group><field name="start_hour" widget="float_time"/><field name="hours"/><field name="site"/><field name="required_certificate"/></group></group></sheet></form></field>
+    </record>
+    <record id="certificate_list" model="ir.ui.view">
+        <field name="name">fieldhub.certificate.list</field>
+        <field name="model">fieldhub.certificate</field>
+        <field name="arch" type="xml"><list editable="bottom" decoration-danger="expiry &lt; current_date"><field name="workspace_id"/><field name="user_id"/><field name="name"/><field name="reference"/><field name="expiry"/></list></field>
+    </record>
+    <record id="action_certificates" model="ir.actions.act_window">
+        <field name="name">Worker certificates</field><field name="res_model">fieldhub.certificate</field><field name="view_mode">list</field>
+    </record>
+    <record id="action_copy_week" model="ir.actions.server">
+        <field name="name">Copy last week</field>
+        <field name="model_id" ref="model_fieldhub_shift"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_copy_week()</field>
+    </record>
+    <record id="action_timeline" model="ir.actions.act_url">
+        <field name="name">Timeline</field><field name="url">/fieldhub/timeline</field><field name="target">self</field>
+    </record>
+    <menuitem id="menu_certificates" parent="planning" action="action_certificates" sequence="6" groups="fieldhub_access.group_company_admin"/>
+    <menuitem id="menu_copy_week" parent="planning" action="action_copy_week" sequence="7" groups="fieldhub_access.group_company_admin"/>
+    <menuitem id="menu_timeline" parent="planning" action="action_timeline" sequence="8" groups="fieldhub_access.group_company_admin"/>
+    <record id="cron_recurrence" model="ir.cron">
+        <field name="name">FieldHub: create recurring shifts</field>
+        <field name="model_id" ref="model_fieldhub_shift"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_recurrence()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

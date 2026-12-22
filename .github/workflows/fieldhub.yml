@@ -42,7 +42,7 @@ jobs:
           grep -q "Starting TestPages.test_browser_backend" "$RUNNER_TEMP/fieldhub.log"
           grep -q "Starting TestPlanning.test_scoped_schedule" "$RUNNER_TEMP/fieldhub.log"
           grep -q 'Starting TestSchedulePage.test_planner_browser' "$RUNNER_TEMP/fieldhub.log"
-          if grep -E 'skipped (TestPages|TestAccess|TestBusinessFlows|TestPlanning|TestSchedulePage|TestSite|TestSiteAccess|TestDrawing|TestSiteBrowser|TestMep|TestMaterialChain|TestMaterialBrowser)' "$RUNNER_TEMP/fieldhub.log"; then
+          if grep -E 'skipped (TestPages|TestAccess|TestBusinessFlows|TestPlanning|TestSchedulePage|TestSite|TestSiteAccess|TestDrawing|TestSiteBrowser|TestMep|TestMaterialChain|TestMaterialBrowser|TestPlanningAdvanced|TestPlanningTimeline)' "$RUNNER_TEMP/fieldhub.log"; then
             exit 1
           fi
           run_server -u fieldhub_mep_field_finance,fieldhub_site,fieldhub_planning,fieldhub_access,fieldhub_branding

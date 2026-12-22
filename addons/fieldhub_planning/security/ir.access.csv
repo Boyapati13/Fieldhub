@@ -3,3 +3,5 @@ admin_shift,Manage shifts,fieldhub.shift,fieldhub_access.group_company_admin,cru
 master_shift,Manage all shifts,fieldhub.shift,fieldhub_access.group_master,cru,
 admin_pattern,Manage templates,fieldhub.shift.template,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]),('workspace_id.company_id','in',company_ids),('workspace_id.enabled','=',True)]"
 master_pattern,Manage all templates,fieldhub.shift.template,fieldhub_access.group_master,cru,
+admin_certificate,Manage certificates,fieldhub.certificate,fieldhub_access.group_company_admin,crud,"[('workspace_id.admin_ids','in',[user.id]),('workspace_id.company_id','in',company_ids),('workspace_id.enabled','=',True)]"
+master_certificate,Manage all certificates,fieldhub.certificate,fieldhub_access.group_master,crud,
