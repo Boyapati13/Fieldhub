@@ -232,13 +232,18 @@ class ProjectBudget(models.Model):
     currency_id = fields.Many2one(related='workspace_id.company_id.currency_id')
     expected_cost = fields.Monetary()
     expected_revenue = fields.Monetary()
-    actual_cost = fields.Monetary()
-    actual_revenue = fields.Monetary()
-    margin_variance = fields.Monetary(compute='_variance', store=True)
+    actual_cost = fields.Monetary(compute='_actuals')
+    actual_revenue = fields.Monetary(compute='_actuals')
+    margin_variance = fields.Monetary(compute='_actuals')
 
-    @api.depends('expected_cost','expected_revenue','actual_cost','actual_revenue')
-    def _variance(self):
+    @api.depends('expected_cost', 'expected_revenue', 'native_id')
+    def _actuals(self):
         for p in self:
+            account = p.sudo().native_id.account_id
+            amounts = self.env['account.analytic.line'].sudo().search(
+                [('account_id', '=', account.id)]).mapped('amount') if account else []
+            p.actual_cost = -sum(a for a in amounts if a < 0)
+            p.actual_revenue = sum(a for a in amounts if a > 0)
             p.margin_variance = p.actual_revenue - p.actual_cost - p.expected_revenue + p.expected_cost
 
 

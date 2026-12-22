@@ -1,0 +1,26 @@
+<odoo noupdate="1">
+<record id="itp_mechanical" model="fieldhub.itp.template"><field name="name">Duct leakage test</field><field name="trade">mechanical</field></record>
+<record id="itp_mechanical_0" model="fieldhub.itp.line"><field name="template_id" ref="itp_mechanical"/><field name="name">Ductwork supports and joints</field><field name="point">check</field><field name="measured" eval="False"/></record>
+<record id="itp_mechanical_1" model="fieldhub.itp.line"><field name="template_id" ref="itp_mechanical"/><field name="name">Leakage test before insulation</field><field name="point">hold</field><field name="measured" eval="True"/></record>
+<record id="itp_mechanical_2" model="fieldhub.itp.line"><field name="template_id" ref="itp_mechanical"/><field name="name">Air balancing readings</field><field name="point">witness</field><field name="measured" eval="True"/></record>
+<record id="itp_plumbing" model="fieldhub.itp.template"><field name="name">Pipe pressure test</field><field name="trade">plumbing</field></record>
+<record id="itp_plumbing_0" model="fieldhub.itp.line"><field name="template_id" ref="itp_plumbing"/><field name="name">Pipe supports and falls</field><field name="point">check</field><field name="measured" eval="False"/></record>
+<record id="itp_plumbing_1" model="fieldhub.itp.line"><field name="template_id" ref="itp_plumbing"/><field name="name">Pressure and duration before concealment</field><field name="point">hold</field><field name="measured" eval="True"/></record>
+<record id="itp_plumbing_2" model="fieldhub.itp.line"><field name="template_id" ref="itp_plumbing"/><field name="name">Flushing and disinfection</field><field name="point">witness</field><field name="measured" eval="False"/></record>
+<record id="itp_electrical" model="fieldhub.itp.template"><field name="name">Electrical testing</field><field name="trade">electrical</field></record>
+<record id="itp_electrical_0" model="fieldhub.itp.line"><field name="template_id" ref="itp_electrical"/><field name="name">Containment and terminations</field><field name="point">check</field><field name="measured" eval="False"/></record>
+<record id="itp_electrical_1" model="fieldhub.itp.line"><field name="template_id" ref="itp_electrical"/><field name="name">Continuity and polarity</field><field name="point">witness</field><field name="measured" eval="True"/></record>
+<record id="itp_electrical_2" model="fieldhub.itp.line"><field name="template_id" ref="itp_electrical"/><field name="name">Insulation resistance before energising</field><field name="point">hold</field><field name="measured" eval="True"/></record>
+<record id="itp_electrical_3" model="fieldhub.itp.line"><field name="template_id" ref="itp_electrical"/><field name="name">Earth resistance</field><field name="point">witness</field><field name="measured" eval="True"/></record>
+<record id="itp_fire" model="fieldhub.itp.template"><field name="name">Fire system test</field><field name="trade">fire</field></record>
+<record id="itp_fire_0" model="fieldhub.itp.line"><field name="template_id" ref="itp_fire"/><field name="name">Device positions</field><field name="point">check</field><field name="measured" eval="False"/></record>
+<record id="itp_fire_1" model="fieldhub.itp.line"><field name="template_id" ref="itp_fire"/><field name="name">Sprinkler or hydrant pressure test</field><field name="point">hold</field><field name="measured" eval="True"/></record>
+<record id="itp_fire_2" model="fieldhub.itp.line"><field name="template_id" ref="itp_fire"/><field name="name">Fire alarm cause and effect</field><field name="point">witness</field><field name="measured" eval="False"/></record>
+<record id="itp_civil" model="fieldhub.itp.template"><field name="name">Concrete pre-pour</field><field name="trade">civil</field></record>
+<record id="itp_civil_0" model="fieldhub.itp.line"><field name="template_id" ref="itp_civil"/><field name="name">Formwork and reinforcement</field><field name="point">hold</field><field name="measured" eval="False"/></record>
+<record id="itp_civil_1" model="fieldhub.itp.line"><field name="template_id" ref="itp_civil"/><field name="name">MEP sleeves and embedded items</field><field name="point">hold</field><field name="measured" eval="False"/></record>
+<record id="itp_civil_2" model="fieldhub.itp.line"><field name="template_id" ref="itp_civil"/><field name="name">Slump reading</field><field name="point">witness</field><field name="measured" eval="True"/></record>
+<record id="itp_roofing" model="fieldhub.itp.template"><field name="name">Waterproofing</field><field name="trade">roofing</field></record>
+<record id="itp_roofing_0" model="fieldhub.itp.line"><field name="template_id" ref="itp_roofing"/><field name="name">Substrate preparation</field><field name="point">hold</field><field name="measured" eval="False"/></record>
+<record id="itp_roofing_1" model="fieldhub.itp.line"><field name="template_id" ref="itp_roofing"/><field name="name">Flood test</field><field name="point">witness</field><field name="measured" eval="True"/></record>
+</odoo>

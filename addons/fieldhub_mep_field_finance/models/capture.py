@@ -2,9 +2,8 @@ import uuid
 import psycopg2
 from odoo import api, fields, models, Command
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.addons.fieldhub_site.records import TRADES
 
-TRADES = [('mechanical', 'Mechanical'), ('electrical', 'Electrical'), ('plumbing', 'Plumbing'),
-          ('fire', 'Fire'), ('other', 'Other')]
 LOCKED = {'state', 'sync_attempts', 'last_sync_error'}
 
 
@@ -231,3 +230,15 @@ class Progress(models.Model):
     def _same_project(self):
         if any(l.sudo().boq_line_id.project_id != l.sudo().capture_id.project_id for l in self):
             raise ValidationError(self.env._('The BOQ line belongs to another project.'))
+
+
+class SiteDiary(models.Model):
+    _inherit = 'fieldhub.site.record'
+
+    def action_issue(self):
+        for r in self.filtered(lambda x: x.kind == 'diary' and x.state == 'draft' and not x.manpower):
+            labour = self.env['mep.capture.labour'].sudo().search([
+                ('capture_id.project_id', '=', r.sudo().project_id.native_id.id),
+                ('capture_id.capture_date', '=', r.diary_date), ('capture_id.state', '=', 'posted')])
+            r.manpower = sum(labour.mapped('headcount'))
+        return super().action_issue()

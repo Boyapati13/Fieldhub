@@ -67,7 +67,11 @@ class TestPlanning(TransactionCase):
             self.shifts.create(self.vals)
 
     def test_project_controls(self):
-        self.project.write(dict(expected_cost=50, expected_revenue=90, actual_cost=55, actual_revenue=90))
+        self.project.write(dict(expected_cost=50, expected_revenue=90))
+        if not self.project.native_id.account_id:
+            self.project.native_id.sudo()._create_analytic_account()
+        self.env['account.analytic.line'].sudo().create([
+            {'name': 'x', 'account_id': self.project.native_id.account_id.id, 'amount': a} for a in (-55, 90)])
         self.assertEqual(self.project.margin_variance, -5)
         project = self.project.native_id
         project.write({'allow_task_dependencies': True})

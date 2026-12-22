@@ -103,8 +103,10 @@ def _invoice(env, record, rows):
     account = company.sudo().mep_retention_account_id
     if any(r[2] and r[1] for r in rows) and not account:
         raise UserError(env._('Set the retention receivable account on the company.'))
+    analytic = record.project_id.sudo().account_id
     lines = [Command.create(dict({'name': name, 'quantity': 1, 'price_unit': amount, 'tax_ids': [Command.clear()]},
-                                 **({'account_id': account.id} if held else {})))
+                                 **({'account_id': account.id} if held else {}),
+                                 **({'analytic_distribution': {str(analytic.id): 100}} if analytic and not held and amount > 0 else {})))
              for name, amount, held in rows if amount]
     return env['account.move'].sudo().with_company(company).create({
         'move_type': 'out_invoice', 'partner_id': record.partner_id.id, 'company_id': company.id,

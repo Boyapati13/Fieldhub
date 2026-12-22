@@ -44,3 +44,18 @@ class TestSite(TransactionCase):
             'name': 'Other admin', 'login': 'other@example.com',
             'group_ids': [(6, 0, [self.env.ref('fieldhub_access.group_company_admin').id])]})
         self.assertFalse(self.model.with_user(admin).search([]))
+
+    def test_inspection_failure_raises_snag(self):
+        record = self.model.create(dict(self.values, kind='inspection', trade='electrical',
+                                        template_id=self.env.ref('fieldhub_site.itp_electrical').id))
+        self.assertEqual(len(record.check_ids), 4)
+        with self.assertRaises(AccessError):
+            record.check_ids[0].write({'result': 'pass'})
+        record.action_issue()
+        with self.assertRaises(ValidationError):
+            record.action_answer()
+        record.check_ids.write({'result': 'pass', 'reading': 'ok'})
+        record.check_ids[0].result = 'fail'
+        record.action_answer()
+        self.assertEqual(record.outcome, 'rejected')
+        self.assertEqual(self.model.search_count([('kind', '=', 'snag'), ('package_id', '=', record.package_id.id)]), 1)
