@@ -14,3 +14,10 @@ def permitted(role, level, action, threshold, delegated, assigned):
     if action == 'approve':
         return delegated and role in {'manager', 'client', 'engineer', 'architect'} and level <= threshold
     return False
+
+
+TRADES = [('mechanical', 'Mechanical / HVAC'), ('electrical', 'Electrical'), ('plumbing', 'Plumbing / Drainage'),
+          ('fire', 'Fire protection'), ('elv', 'ELV / Controls'), ('solar', 'Solar / Renewables'), ('lifts', 'Lifts'),
+          ('civil', 'Civil / Concrete'), ('steel', 'Structural steel'), ('masonry', 'Masonry'),
+          ('carpentry', 'Carpentry / Joinery'), ('finishes', 'Finishes'), ('roofing', 'Roofing / Waterproofing'),
+          ('facade', 'Facade / Glazing'), ('earthworks', 'Earthworks'), ('external', 'External works'), ('other', 'Other')]

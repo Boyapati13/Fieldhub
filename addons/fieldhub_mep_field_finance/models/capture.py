@@ -2,7 +2,7 @@ import uuid
 import psycopg2
 from odoo import api, fields, models, Command
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.addons.fieldhub_site.records import TRADES
+from odoo.addons.fieldhub_access.models.policy import TRADES
 
 LOCKED = {'state', 'sync_attempts', 'last_sync_error'}
 
@@ -10,6 +10,7 @@ LOCKED = {'state', 'sync_attempts', 'last_sync_error'}
 class Project(models.Model):
     _inherit = 'project.project'
     mep_user_ids = fields.Many2many('res.users', 'mep_project_user_rel', string='MEP site team')
+    mep_boq_ids = fields.One2many('mep.boq.line', 'project_id')
     mep_retention_percent = fields.Float('Default retention %', default=5)
 
 

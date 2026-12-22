@@ -9,7 +9,8 @@ def need(env, group):
 
 class Company(models.Model):
     _inherit = 'res.company'
-    mep_retention_account_id = fields.Many2one('account.account', string='Retention receivable account')
+    mep_retention_account_id = fields.Many2one('account.account', string='Retention account', domain=[('account_type', '=', 'asset_current')],
+                                               help='A current asset account. Odoo does not allow receivable accounts on invoice lines.')
 
 
 class Boq(models.Model):
@@ -60,7 +61,7 @@ class Ledger(models.Model):
     project_id = fields.Many2one('project.project', required=True)
     company_id = fields.Many2one(related='project_id.company_id', store=True)
     partner_id = fields.Many2one('res.partner', required=True)
-    contract_amount = fields.Float(compute='_contract')
+    contract_amount = fields.Float(compute='_contract', store=True)
     retention_percent = fields.Float(related='project_id.mep_retention_percent')
     retention_held_to_date = fields.Float(readonly=True)
     retention_released_to_date = fields.Float(readonly=True)
@@ -71,10 +72,10 @@ class Ledger(models.Model):
     release_invoice_id = fields.Many2one('account.move', readonly=True)
     _one = models.Constraint('UNIQUE(project_id, partner_id)', 'A ledger already exists.')
 
+    @api.depends('project_id.mep_boq_ids.contract_amount')
     def _contract(self):
         for r in self:
-            r.contract_amount = sum(self.env['mep.boq.line'].search(
-                [('project_id', '=', r.project_id.id)]).mapped('contract_amount'))
+            r.contract_amount = sum(r.sudo().project_id.mep_boq_ids.mapped('contract_amount'))
 
     @api.depends('retention_held_to_date', 'retention_released_to_date')
     def _balance(self):
@@ -84,10 +85,10 @@ class Ledger(models.Model):
     def action_release(self):
         self.ensure_one()
         need(self.env, 'group_mep_finance')
-        self.check_access('write')
+        self.check_access('read')
         self.env.cr.execute('SELECT id FROM mep_retention_ledger WHERE id=%s FOR UPDATE', [self.id])
         self.invalidate_recordset()
-        if self.release_trigger == 'practical' and not self.project_id.stage_id.mep_practical_completion:
+        if self.release_trigger == 'practical' and not self.sudo().project_id.stage_id.mep_practical_completion:
             raise UserError(self.env._('The project is not at practical completion.'))
         if self.retention_balance <= 0:
             raise UserError(self.env._('There is no retention to release.'))
@@ -102,7 +103,9 @@ def _invoice(env, record, rows):
     company = record.company_id or env.company
     account = company.sudo().mep_retention_account_id
     if any(r[2] and r[1] for r in rows) and not account:
-        raise UserError(env._('Set the retention receivable account on the company.'))
+        raise UserError(env._('Set the retention account on the company.'))
+    if account and account.account_type != 'asset_current':
+        raise UserError(env._('The retention account must be a current asset account.'))
     analytic = record.project_id.sudo().account_id
     lines = [Command.create(dict({'name': name, 'quantity': 1, 'price_unit': amount, 'tax_ids': [Command.clear()]},
                                  **({'account_id': account.id} if held else {}),

@@ -1,5 +1,5 @@
 <odoo>
-<menuitem id="root" name="FieldHub" sequence="1" groups="group_master,group_company_admin"/>
+<menuitem id="root" name="FieldHub" sequence="1" groups="group_master,group_company_admin,group_field_user"/>
   <record id="workspace_list" model="ir.ui.view">
     <field name="name">fieldhub.workspace.list</field>
     <field name="model">fieldhub.workspace</field>

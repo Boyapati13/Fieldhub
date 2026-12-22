@@ -7,3 +7,10 @@ admin_fieldhub_itp_template,fieldhub.itp.template admin,fieldhub.itp.template,fi
 master_fieldhub_itp_template,fieldhub.itp.template master,fieldhub.itp.template,fieldhub_access.group_master,crud,
 admin_fieldhub_itp_line,fieldhub.itp.line admin,fieldhub.itp.line,fieldhub_access.group_company_admin,r,
 master_fieldhub_itp_line,fieldhub.itp.line master,fieldhub.itp.line,fieldhub_access.group_master,crud,
+field_fieldhub_site_record,fieldhub.site.record field,fieldhub.site.record,fieldhub_access.group_field_user,cru,"[('package_id.has_my_grant','=',True)]"
+field_fieldhub_site_check,fieldhub.site.check field,fieldhub.site.check,fieldhub_access.group_field_user,crud,"[('record_id.package_id.has_my_grant','=',True)]"
+field_fieldhub_drawing,fieldhub.drawing field,fieldhub.drawing,fieldhub_access.group_field_user,r,"[('package_id.has_my_grant','=',True)]"
+field_fieldhub_itp_template,fieldhub.itp.template field,fieldhub.itp.template,fieldhub_access.group_field_user,r,
+field_fieldhub_itp_line,fieldhub.itp.line field,fieldhub.itp.line,fieldhub_access.group_field_user,r,
+admin_drawing,Drawings admin,fieldhub.drawing,fieldhub_access.group_company_admin,cru,"[('workspace_id.admin_ids','in',[user.id]),('workspace_id.company_id','in',company_ids),('workspace_id.enabled','=',True)]"
+master_drawing,Drawings master,fieldhub.drawing,fieldhub_access.group_master,cru,

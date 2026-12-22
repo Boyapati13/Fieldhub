@@ -11,3 +11,5 @@ master_membership,Access grants master,fieldhub.membership,fieldhub_access.group
 company_admin_membership,Access grants company_admin,fieldhub.membership,fieldhub_access.group_company_admin,ru,"[('workspace_id.admin_ids','in',[user.id]), ('workspace_id.company_id','in',company_ids), ('workspace_id.enabled','=',True)]"
 restrict_project,FieldHub private project,project.project,,rud,"['|',('fieldhub_links','=',False), '&', ('fieldhub_links.workspace_id.admin_ids','in',[user.id]), ('fieldhub_links.workspace_id.enabled','=',True)]"
 restrict_task,FieldHub private task,project.task,,rud,"['|',('project_id.fieldhub_links','=',False), '&', ('project_id.fieldhub_links.workspace_id.admin_ids','in',[user.id]), ('project_id.fieldhub_links.workspace_id.enabled','=',True)]"
+field_work_package,Assigned packages,fieldhub.work.package,fieldhub_access.group_field_user,r,"[('has_my_grant','=',True)]"
+field_secure_project,Assigned projects,fieldhub.secure.project,fieldhub_access.group_field_user,r,"[('has_my_grant','=',True)]"

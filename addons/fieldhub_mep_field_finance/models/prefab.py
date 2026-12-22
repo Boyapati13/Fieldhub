@@ -35,7 +35,6 @@ class Prefab(models.Model):
         if any(SYSTEM & v.keys() for v in vals_list):
             raise AccessError(self.env._('Status is set by scanning.'))
         records = super().create(vals_list)
-        records.check_access('create')
         for r in records:
             company = r.company_id or self.env.company
             super(Prefab, r).write({

@@ -53,3 +53,24 @@ class TestMep(TransactionCase):
         asm.scan('R1', 4)
         self.assertEqual(self.cost(), -900)
         self.assertEqual(asm.install_task_id.state, '1_done')
+
+    def test_finance_user_releases_retention(self):
+        user = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Finance', 'login': 'mepfin@example.com', 'group_ids': [(6, 0, [
+                self.env.ref('fieldhub_mep_field_finance.group_mep_finance').id])]})
+        stage = self.env['project.project.stage'].create({'name': 'PC', 'mep_practical_completion': True})
+        self.project.stage_id = stage
+        account = self.env['account.account'].create({'name': 'Retention', 'code': 'RET900',
+                                                      'account_type': 'asset_current'})
+        self.env.company.mep_retention_account_id = account
+        partner = self.env['res.partner'].create({'name': 'Client'})
+        ledger = self.env['mep.retention.ledger'].create({'project_id': self.project.id, 'partner_id': partner.id})
+        ledger.retention_held_to_date = 250
+        self.assertEqual(ledger.contract_amount, 10000)
+        self.boq.unit_rate = 200
+        self.assertEqual(ledger.contract_amount, 20000)
+        if not self.env['account.journal'].search_count([('type', '=', 'sale'), ('company_id', '=', self.env.company.id)]):
+            self.env['account.journal'].create({'name': 'Sales', 'code': 'SAL', 'type': 'sale'})
+        ledger.with_user(user).action_release()
+        self.assertEqual(ledger.retention_balance, 0)
+        self.assertTrue(ledger.release_invoice_id)

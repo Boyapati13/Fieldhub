@@ -9,7 +9,7 @@ field_user_mep_capture_progress,mep.capture.progress field_user,mep.capture.prog
 field_approver_mep_capture_progress,mep.capture.progress field_approver,mep.capture.progress,fieldhub_mep_field_finance.group_mep_field_approver,crud,"[('capture_id.project_id.company_id','in',company_ids + [False])]"
 field_user_mep_boq_line,mep.boq.line field_user,mep.boq.line,fieldhub_mep_field_finance.group_mep_field_user,r,"[('project_id.mep_user_ids','in',[user.id])]"
 field_approver_mep_boq_line,mep.boq.line field_approver,mep.boq.line,fieldhub_mep_field_finance.group_mep_field_approver,cru,"[('project_id.company_id','in',company_ids + [False])]"
-field_user_mep_prefab_assembly,mep.prefab.assembly field_user,mep.prefab.assembly,fieldhub_mep_field_finance.group_mep_field_user,ru,"[('project_id.mep_user_ids','in',[user.id])]"
+field_user_mep_prefab_assembly,mep.prefab.assembly field_user,mep.prefab.assembly,fieldhub_mep_field_finance.group_mep_field_user,cru,"[('project_id.mep_user_ids','in',[user.id])]"
 field_approver_mep_prefab_assembly,mep.prefab.assembly field_approver,mep.prefab.assembly,fieldhub_mep_field_finance.group_mep_field_approver,cru,"[('project_id.company_id','in',company_ids + [False])]"
 field_approver_mep_ra_bill,mep.ra.bill field_approver,mep.ra.bill,fieldhub_mep_field_finance.group_mep_field_approver,cru,"[('company_id','in',company_ids + [False])]"
 field_approver_mep_ra_line,mep.ra.line field_approver,mep.ra.line,fieldhub_mep_field_finance.group_mep_field_approver,r,"[('bill_id.company_id','in',company_ids + [False])]"

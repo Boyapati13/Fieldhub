@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+from odoo.addons.fieldhub_access.models.policy import TRADES
 
 KINDS = [('rfi', 'RFI'), ('submittal', 'Submittal'), ('snag', 'Snag'),
          ('variation', 'Variation'), ('inspection', 'Inspection'), ('diary', 'Site diary')]
@@ -9,11 +10,6 @@ STATES = [('draft', 'Draft'), ('open', 'Open'), ('answered', 'Answered'),
           ('closed', 'Closed'), ('void', 'Void')]
 OUTCOMES = [('approved', 'Approved'), ('comments', 'Approved with comments'),
             ('revise', 'Revise and resubmit'), ('rejected', 'Rejected')]
-TRADES = [('mechanical', 'Mechanical / HVAC'), ('electrical', 'Electrical'), ('plumbing', 'Plumbing / Drainage'),
-          ('fire', 'Fire protection'), ('elv', 'ELV / Controls'), ('solar', 'Solar / Renewables'), ('lifts', 'Lifts'),
-          ('civil', 'Civil / Concrete'), ('steel', 'Structural steel'), ('masonry', 'Masonry'),
-          ('carpentry', 'Carpentry / Joinery'), ('finishes', 'Finishes'), ('roofing', 'Roofing / Waterproofing'),
-          ('facade', 'Facade / Glazing'), ('earthworks', 'Earthworks'), ('external', 'External works'), ('other', 'Other')]
 RESPONSE = {'response', 'outcome', 'check_ids'}
 SYSTEM = {'state', 'number', 'reference', 'issued_on', 'closed_on'}
 
@@ -74,13 +70,13 @@ class SiteRecord(models.Model):
     @api.constrains('kind', 'diary_date')
     def _diary_date(self):
         if any(r.kind == 'diary' and not r.diary_date for r in self):
-            raise ValidationError('Enter the diary date.')
+            raise ValidationError(self.env._('Enter the diary date.'))
 
     @api.model_create_multi
     def create(self, vals_list):
         if any(SYSTEM & v.keys() or RESPONSE & v.keys() for v in vals_list) or any(
                 'default_%s' % f in self.env.context for f in SYSTEM | RESPONSE):
-            raise AccessError('Status, numbering and responses are set by the workflow.')
+            raise AccessError(self.env._('Status, numbering and responses are set by the workflow.'))
         records = super().create(vals_list)
         for r in records:
             project = r.project_id.sudo()
@@ -97,37 +93,61 @@ class SiteRecord(models.Model):
                     for c in r.template_id.line_ids])
         return records
 
+    def _is_site_admin(self):
+        self.ensure_one()
+        user = self.env.user
+        return (self.env.su or user.has_group('fieldhub_access.group_master')
+                or (user.has_group('fieldhub_access.group_company_admin')
+                    and user in self.sudo().workspace_id.admin_ids
+                    and self.sudo().workspace_id.company_id in self.env.companies))
+
+    def _check_workspace(self):
+        for rec in self:
+            if rec._is_site_admin():
+                super(SiteRecord, rec)._check_workspace()
+                continue
+            # _current() already rejects disabled or expired workspaces and grants.
+            if (not self.env.user.has_group('fieldhub_access.group_field_user')
+                    or rec.sudo().package_id not in self.env['fieldhub.membership']._current().package_ids):
+                raise AccessError(self.env._('This work package is not assigned to you.'))
+
+    def _need_admin(self):
+        if not all(r._is_site_admin() for r in self):
+            raise AccessError(self.env._('Only a company administrator can do this.'))
+
     def write(self, vals):
         if SYSTEM & vals.keys() or {'kind', 'package_id'} & vals.keys():
-            raise AccessError('Use the workflow buttons. Type and package are permanent.')
+            raise AccessError(self.env._('Use the workflow buttons. Type and package are permanent.'))
         for r in self:
             allowed = {'draft': set(vals) - (RESPONSE - {'check_ids'}), 'open': RESPONSE}.get(r.state, set())
             if set(vals) - allowed:
-                raise AccessError('Issued entries are locked. Only the response can be recorded.')
+                raise AccessError(self.env._('Issued entries are locked. Only the response can be recorded.'))
         return super().write(vals)
 
     def _move(self, sources, target, **extra):
         self.check_access('write')
         self._check_workspace()
         if any(r.state not in sources for r in self):
-            raise ValidationError('This step is not available from the current status.')
+            raise ValidationError(self.env._('This step is not available from the current status.'))
         return super(SiteRecord, self).write(dict(extra, state=target))
 
     def action_issue(self):
         if any(r.kind == 'inspection' and not r.check_ids for r in self):
-            raise ValidationError('Choose a test plan or add checks.')
+            raise ValidationError(self.env._('Choose a test plan or add checks.'))
         return self._move(('draft',), 'open', issued_on=fields.Date.context_today(self))
 
     def action_answer(self):
+        # Submittal and variation outcomes are approvals.
+        self.filtered(lambda x: x.kind in ('submittal', 'variation'))._need_admin()
         for r in self:
             if r.kind in ('submittal', 'variation') and not r.outcome:
-                raise ValidationError('Select the review outcome.')
+                raise ValidationError(self.env._('Select the review outcome.'))
             if r.kind in ('rfi', 'snag') and not (r.response or '').strip():
-                raise ValidationError('Record the response or rectification.')
+                raise ValidationError(self.env._('Record the response or rectification.'))
         inspections = self.filtered(lambda r: r.kind == 'inspection')
         for r in inspections:
             if any(not c.result or (c.measured and c.result != 'na' and not c.reading) for c in r.check_ids):
-                raise ValidationError('Record every result and reading.')
+                raise ValidationError(self.env._('Record every result and reading.'))
         self._move(('open',), 'answered')
         for r in inspections:
             failed = r.check_ids.filtered(lambda c: c.result == 'fail')
@@ -137,17 +157,20 @@ class SiteRecord(models.Model):
         return True
 
     def action_reopen(self):
+        self._need_admin()
         if any(r.kind == 'inspection' for r in self):
-            raise ValidationError('Raise a new inspection for a re-test.')
+            raise ValidationError(self.env._('Raise a new inspection for a re-test.'))
         return self._move(('answered',), 'open')
 
     def action_close(self):
+        self._need_admin()
         # A diary needs no response, so it closes straight from open.
         if any(r.state == 'open' and r.kind != 'diary' for r in self):
-            raise ValidationError('Answer the entry before closing it.')
+            raise ValidationError(self.env._('Answer the entry before closing it.'))
         return self._move(('open', 'answered'), 'closed', closed_on=fields.Date.context_today(self))
 
     def action_void(self):
+        self._need_admin()
         return self._move(('draft', 'open', 'answered'), 'void')
 
 
@@ -191,13 +214,13 @@ class Check(models.Model):
                 continue
             if state == 'open' and keys and keys <= {'reading', 'result', 'criterion'}:
                 continue
-            raise AccessError('Checks are fixed once issued; record results while open.')
+            raise AccessError(self.env._('Checks are fixed once issued; record results while open.'))
 
     @api.model_create_multi
     def create(self, vals_list):
         checks = super().create(vals_list)
         if any(v.get('result') or v.get('reading') for v in vals_list):
-            raise AccessError('Record results after the inspection is issued.')
+            raise AccessError(self.env._('Record results after the inspection is issued.'))
         checks._guard()
         return checks
 
