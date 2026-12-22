@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Site materials</title>
+<style>body{font:16px system-ui;margin:0 auto;max-width:720px;padding:12px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}canvas{border:2px solid;touch-action:none;width:100%;background:#fff}section{border-bottom:1px solid #999;padding-bottom:12px}</style></head>
+<body><p id="status" role="status"></p><h2>Deliveries to sign</h2><div id="deliveries"></div>
+<h2>Request material</h2><section><select id="project"></select><br><select id="product"></select> <input id="qty" type="number" min="0.01" step="any" placeholder="Quantity"> <button id="send">Submit request</button></section>
+<p><small>Saved on this device only until sent. Do not clear browser data while items are pending.</small></p>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const db = new Promise((ok, no) => { const r = indexedDB.open('mep', 1); r.onupgradeneeded = () => { r.result.createObjectStore('outbox', {keyPath: 'client_uuid'}); r.result.createObjectStore('cache'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const store = async (name, mode, fn) => { const tx = (await db).transaction(name, mode); const req = fn(tx.objectStore(name)); return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = () => no(tx.error); }); };
+const rpc = async (url, params) => { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', params})}); const body = await r.json(); if (body.error) throw new Error(body.error.data?.message || body.error.message); return body.result; };
+const uid = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+// The outbox belongs to the signed-in user, so another login never sends it.
+let owner = null, busy = false;
+
+async function queue(item) { await store('outbox', 'readwrite', s => s.put({...item, owner})); await sync(); }
+
+async function sync() {
+    if (busy) return;
+    busy = true;
+    const notes = [];
+    try {
+        const items = (await store('outbox', 'readonly', s => s.getAll())).filter(i => i.owner === owner);
+        if (items.length && navigator.onLine) {
+            for (const {owner: _, error, ...record} of items) {
+                const [result] = await rpc('/mep/sync', {records: [record]});
+                if (result.status === 'error') { await store('outbox', 'readwrite', s => s.put({...record, owner, error: result.error})); }
+                else await store('outbox', 'readwrite', s => s.delete(record.client_uuid));
+            }
+        }
+    } catch (e) { notes.push(e.message); }
+    busy = false;
+    const left = (await store('outbox', 'readonly', s => s.getAll())).filter(i => i.owner === owner);
+    $('#status').textContent = [left.length ? left.length + ' waiting to send' : 'All sent', ...left.map(i => i.error).filter(Boolean), ...notes].join(' · ');
+    await load(left);
+}
+
+async function load(pending) {
+    let data;
+    try { data = await rpc('/mep/site/data', {}); await store('cache', 'readwrite', s => s.put({owner, data}, 'data')); }
+    catch (e) { data = (await store('cache', 'readonly', s => s.get('data')))?.data; }
+    if (!data) return;
+    for (const [id, list] of [['project', data.projects], ['product', data.products]]) {
+        if (!$('#' + id).length) $('#' + id).append(...list.map(([value, label]) => el('option', {value, textContent: label})));
+    }
+    const signing = new Set(pending.filter(i => !i.error).map(i => i.picking_id));
+    const box = $('#deliveries');
+    const open = data.deliveries.filter(d => !signing.has(d.id));
+    // Keep a half-written signature while the list is unchanged.
+    const key = open.map(d => d.id).join();
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.replaceChildren(...open.map(card));
+}
+
+function card(delivery) {
+    const rows = delivery.lines.map(([id, name, sent]) => {
+        const got = el('input', {type: 'number', min: 0, max: sent, step: 'any', value: sent});
+        const note = el('input', {placeholder: 'Discrepancy note'});
+        return {id, got, note, node: el('div', {}, el('b', {textContent: `${name} — sent ${sent}`}), el('br'), 'Received ', got, note)};
+    });
+    const pad = el('canvas', {width: 600, height: 200}), ctx = pad.getContext('2d');
+    let drawn = false, down = false;
+    const at = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; };
+    pad.onpointerdown = e => { down = true; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(...at(e)); };
+    pad.onpointermove = e => { if (down) { drawn = true; ctx.lineTo(...at(e)); ctx.stroke(); } };
+    pad.onpointerup = pad.onpointerleave = () => down = false;
+    const sign = el('button', {textContent: 'Sign delivery', onclick: async () => {
+        if (!drawn || !rows.every(r => r.got.value !== '' && r.got.checkValidity())) { $('#status').textContent = 'Check the quantities and sign in the box.'; return; }
+        sign.disabled = true;
+        await queue({kind: 'delivery_sign', client_uuid: uid(), picking_id: delivery.id, signed_on: new Date().toISOString(),
+            signature: pad.toDataURL('image/png'), lines: rows.map(r => ({move_line_id: r.id, received_qty: Number(r.got.value), note: r.note.value}))});
+    }});
+    const clear = el('button', {textContent: 'Clear', onclick: () => { ctx.clearRect(0, 0, 600, 200); drawn = false; }});
+    return el('section', {}, el('h3', {textContent: `${delivery.project} · ${delivery.name}`}), ...rows.map(r => r.node), pad, clear, sign);
+}
+
+$('#send').onclick = async () => {
+    const qty = Number($('#qty').value);
+    if (!(qty > 0) || !$('#project').value || !$('#product').value) { $('#status').textContent = 'Choose a project, product and quantity.'; return; }
+    await queue({kind: 'material_request', client_uuid: uid(), project_id: Number($('#project').value), lines: [{product_id: Number($('#product').value), qty}]});
+    $('#qty').value = '';
+};
+addEventListener('online', sync);
+(async () => {
+    try { owner = (await rpc('/web/session/get_session_info', {})).uid; await store('cache', 'readwrite', s => s.put(owner, 'owner')); }
+    catch (e) { owner = await store('cache', 'readonly', s => s.get('owner')); }
+    if ((await store('cache', 'readonly', s => s.get('data')))?.owner !== owner) await store('cache', 'readwrite', s => s.delete('data'));
+    navigator.serviceWorker?.register('/mep/sw.js', {scope: '/mep/'});
+    await sync();
+})();
+</script></body></html>

@@ -84,12 +84,17 @@ class Capture(models.Model):
             raise ValidationError(self.env._('Add at least one line.'))
         if not project.account_id:
             project._create_analytic_account()
-        costs = [(self.env._('Labour: %s', dict(TRADES)[l.trade]), l.cost) for l in rec.labour_lines]
-        costs += [(l.product_id.display_name, l.cost) for l in rec.material_lines]
-        lines = self.env['account.analytic.line'].sudo().create([{
-            'name': name, 'account_id': project.account_id.id, 'amount': -cost,
-            'date': rec.capture_date, 'company_id': rec.company_id.id or self.env.company.id,
-        } for name, cost in costs])
+        base = {'account_id': project.account_id.id, 'date': rec.capture_date, 'mep_capture_id': rec.id,
+                'company_id': rec.company_id.id or self.env.company.id}
+        vals = [dict(base, name=self.env._('Labour: %s', dict(TRADES)[l.trade]), amount=-l.cost)
+                for l in rec.labour_lines]
+        for line in rec.material_lines:
+            line._mep_consume()
+            move, delivery = line.delivery_consumed_move_id, line.delivery_move_line_id
+            name = ' / '.join(filter(None, [rec.display_name, delivery.picking_id.name, line.product_id.display_name]))
+            vals.append(dict(base, name=name, amount=-line.cost, mep_capture_line_id=line.id,
+                             mep_move_id=move.id, mep_move_line_id=delivery.id))
+        lines = self.env['account.analytic.line'].sudo().create(vals)
         for p in rec.progress_lines:
             p.boq_line_id._add_qty(p.qty_done)
             p.percent_complete = p.boq_line_id.percent_complete
@@ -107,6 +112,9 @@ class Capture(models.Model):
             if rec.state == 'posted':
                 for p in rec.progress_lines:
                     p.boq_line_id._add_qty(-p.qty_done)
+                for line in rec.material_lines.filtered('delivery_consumed_move_id'):
+                    move = line.delivery_consumed_move_id
+                    line._mep_move(move.location_dest_id, move.location_id, move.quantity, move.id)
                 rec.analytic_line_ids.unlink()
             rec._set({'state': 'rejected'})
 
