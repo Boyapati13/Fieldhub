@@ -71,8 +71,13 @@ class TestMaterialChain(TransactionCase, Chain):
         self.assertFalse(self.env['account.analytic.line'].search_count([('name', 'ilike', 'Valve')]))
         with self.assertRaises(AccessError):
             picking.with_user(self.keeper).write({'signature': png()})
+        self.assertFalse(self.env['stock.picking'].with_user(self.tech).has_access('write'))
+        pending = picking.copy()
+        pending.action_confirm()
         with self.assertRaises(AccessError):
-            picking.with_user(self.tech).button_validate()
+            pending.with_user(self.tech).button_validate()
+        self.assertNotEqual(pending.state, 'done')
+        pending.action_cancel()
         first, again = self.sign(picking), self.sign(picking)
         self.assertEqual(first['status'], 'signed', first)
         self.assertEqual(first['attachment_id'], again['attachment_id'])

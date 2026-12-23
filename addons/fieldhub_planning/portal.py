@@ -11,7 +11,7 @@ from odoo.http import request
 
 
 class Schedule(http.Controller):
-    @http.route('/fieldhub/schedule', type='http', auth='user', methods=['GET'])
+    @http.route('/fieldhub/schedule', type='http', auth='user', methods=['GET'], website=True)
     def schedule(self, **kw):
         items = []
         itineraries = {}
@@ -35,7 +35,7 @@ class Schedule(http.Controller):
         response.headers['Cache-Control'] = 'private, no-store'
         return response
 
-    @http.route('/fieldhub/schedule/change', type='http', auth='user', methods=['POST'], csrf=True)
+    @http.route('/fieldhub/schedule/change', type='http', auth='user', methods=['POST'], csrf=True, website=True)
     def change(self, shift='', action='', **kw):
         try:
             with request.env.cr.savepoint():
@@ -59,7 +59,7 @@ class Timeline(http.Controller):
         monday = date - timedelta(days=date.weekday())
         return zone, datetime.combine(monday, time.min, tzinfo=zone)
 
-    @http.route('/fieldhub/plan', type='http', auth='user', methods=['GET'])
+    @http.route('/fieldhub/plan', type='http', auth='user', methods=['GET'], website=True)
     def plan(self, day='', **kw):
         zone, begin = self._week(day)
         utc = ZoneInfo('UTC')
@@ -105,7 +105,7 @@ class Timeline(http.Controller):
         res.headers['Cache-Control'] = 'private, no-store'
         return res
 
-    @http.route('/fieldhub/plan/change', type='http', auth='user', methods=['POST'], csrf=True)
+    @http.route('/fieldhub/plan/change', type='http', auth='user', methods=['POST'], csrf=True, website=True)
     def change(self, day='', command='', shift='', member='', **kw):
         zone, begin = self._week(day)
         target = '/fieldhub/plan?day=' + str(begin.date())
@@ -155,7 +155,7 @@ class Timeline(http.Controller):
             return request.redirect(target + '&failed=1')
         return request.redirect(target)
 
-    @http.route('/fieldhub/plan/save', type='http', auth='user', methods=['POST'], csrf=True)
+    @http.route('/fieldhub/plan/save', type='http', auth='user', methods=['POST'], csrf=True, website=True)
     def save(self, payload='', **kw):
         import json
         zone, _ = self._week('')
