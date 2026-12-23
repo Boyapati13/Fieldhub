@@ -1,6 +1,7 @@
 from datetime import datetime, time, timedelta
 
 from odoo import Command, fields
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -15,7 +16,7 @@ class TestWholeJob(AccountTestInvoicingCommon):
         env, company = self.env, self.env.company
         env.user.sudo().group_ids += self.env.ref('project.group_project_manager') + self.env.ref(
             'stock.group_stock_manager') + self.env.ref('purchase.group_purchase_manager') + self.env.ref(
-            'hr.group_hr_manager') + self.env.ref('fieldhub_access.group_master') + self.env.ref(
+            'hr.group_hr_manager') + self.env.ref('sales_team.group_sale_manager') + self.env.ref('fieldhub_access.group_master') + self.env.ref(
             'fieldhub_mep_field_finance.group_mep_finance')
         tech = env['res.users'].with_context(no_reset_password=True).create({
             'name': 'Tech', 'login': 'job-tech', 'company_id': company.id, 'company_ids': [Command.set(company.ids)],
@@ -30,8 +31,20 @@ class TestWholeJob(AccountTestInvoicingCommon):
         package = env['fieldhub.work.package'].create({'name': 'Mech', 'project_id': secure.id})
         grant = env['fieldhub.membership'].create({'project_id': secure.id, 'user_id': tech.id, 'role': 'employee',
                                                    'package_ids': [Command.set(package.ids)]})
-        boq = env['mep.boq.line'].create({'project_id': native.id, 'code': 'M1', 'description': 'Valves',
-                                          'contract_qty': 10, 'unit_rate': 500})
+        # Sales: the contract value is entered once and becomes the BOQ.
+        service = env['product.product'].create({'name': 'Valve installation', 'type': 'service',
+                                                 'taxes_id': [Command.clear()]})
+        sale = env['sale.order'].create({'partner_id': self.partner_a.id, 'project_id': native.id,
+                                         'order_line': [Command.create({'product_id': service.id,
+                                                                        'product_uom_qty': 10, 'price_unit': 500,
+                                                                        'tax_ids': [Command.clear()]})]})
+        sale.action_confirm()
+        sale.action_mep_create_boq()
+        sale.action_mep_create_boq()
+        boq = env['mep.boq.line'].search([('sale_line_id', '=', sale.order_line.id)])
+        self.assertEqual((len(boq), boq.contract_amount), (1, 5000))
+        with self.assertRaises(UserError):
+            sale._create_invoices()
 
         # Planning then timesheets: hours arrive on the shift, without a second labour cost.
         today = fields.Date.today()
@@ -89,4 +102,5 @@ class TestWholeJob(AccountTestInvoicingCommon):
         bill.invoice_id.action_post()
         secure.invalidate_recordset()
         self.assertEqual(bill.invoice_id.amount_total, 1900)
+        self.assertEqual(sale.order_line.qty_invoiced, 4)
         self.assertEqual((secure.actual_revenue, secure.actual_cost), (2000, 320))

@@ -98,7 +98,7 @@ class Ledger(models.Model):
                            'release_date': fields.Date.context_today(self), 'release_invoice_id': move.id})
 
 
-def _invoice(env, record, rows):
+def _invoice(env, record, rows, contract=()):
     """Draft customer invoice. rows: (label, amount, is_retention)."""
     company = record.company_id or env.company
     account = company.sudo().mep_retention_account_id
@@ -111,6 +111,9 @@ def _invoice(env, record, rows):
                                  **({'account_id': account.id} if held else {}),
                                  **({'analytic_distribution': {str(analytic.id): 100}} if analytic and not held and amount > 0 else {})))
              for name, amount, held in rows if amount]
+    for values in contract:
+        share = {'analytic_distribution': {str(analytic.id): 100}} if analytic else {}
+        lines.insert(0, Command.create(dict(values, **share)))
     return env['account.move'].sudo().with_company(company).create({
         'move_type': 'out_invoice', 'partner_id': record.partner_id.id, 'company_id': company.id,
         'invoice_line_ids': lines})
@@ -170,7 +173,7 @@ class RaBill(models.Model):
             'bill_id': self.id, 'boq_line_id': l.id, 'percent': l.percent_complete,
             'prior_percent': l.certified_percent, 'amount': l.contract_amount,
             'retention_percent': l.retention_percent,
-        } for l in lines if l.percent_complete > l.certified_percent])
+        } for l in lines if l.percent_complete > l.certified_percent and self._invoiceable(l)])
 
     def action_submit(self):
         self._step('draft')
@@ -195,10 +198,11 @@ class RaBill(models.Model):
     def action_invoice(self):
         need(self.env, 'group_mep_finance')
         self._step('certified')
+        contract, other = self._work_rows()
         move = _invoice(self.env, self, [
-            (self.env._('Work certified this period'), self.this_certificate, False),
+            (self.env._('Work certified this period'), round(other, 2), False),
             (self.env._('Less retention'), -self.retention_deduction, True),
-            (self.env._('Less advance recovery'), -self.advance_recovery, False)])
+            (self.env._('Less advance recovery'), -self.advance_recovery, False)], contract)
         super().write({'state': 'invoiced', 'invoice_id': move.id})
 
 

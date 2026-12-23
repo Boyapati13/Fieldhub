@@ -1,1 +1,1 @@
-from . import capture, billing, prefab, material
+from . import capture, billing, prefab, material, sales
