@@ -1,3 +1,6 @@
+import io
+import zipfile
+
 import psycopg2
 
 from odoo.exceptions import AccessError
@@ -104,3 +107,28 @@ class TestSiteBrowser(HttpCase):
         for action in ('action_rfi', 'action_drawing'):
             self.browser_js('/odoo/action-fieldhub_site.%s' % action, "console.log('test successful')",
                             login='fitter', ready="document.querySelector('.o_list_view') !== null")
+
+
+@tagged('post_install', '-at_install')
+class TestPermitHandover(HttpCase):
+    def test_permit_approval_and_pack(self):
+        setup_site(self)
+        permit = self.env['fieldhub.site.record'].with_user(self.user).create(dict(
+            name='Weld riser', package_id=self.mine.id, kind='permit', permit_type='hot_work',
+            valid_from='2026-12-23', due_date='2026-12-24'))
+        permit.action_issue()
+        with self.assertRaises(AccessError):
+            permit.action_answer()
+        admin = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Boss', 'login': 'boss', 'password': 'boss-pass-123',
+            'group_ids': [(6, 0, [self.env.ref('fieldhub_access.group_company_admin').id])]})
+        self.mine.project_id.workspace_id.admin_ids = [(4, admin.id)]
+        permit.with_user(admin).write({'outcome': 'approved'})
+        permit.with_user(admin).action_answer()
+        self.assertEqual((permit.reference, permit.state), ('PTW-001', 'answered'))
+        self.authenticate('boss', 'boss-pass-123')
+        response = self.url_open('/fieldhub/handover/%s' % self.mine.project_id.id)
+        archive = zipfile.ZipFile(io.BytesIO(response.content))
+        self.assertIn('PTW-001', archive.read('registers.csv').decode())
+        self.authenticate('fitter', 'fitter-pass-123')
+        self.assertEqual(self.url_open('/fieldhub/handover/%s' % self.mine.project_id.id).status_code, 403)

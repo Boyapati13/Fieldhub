@@ -1,5 +1,6 @@
 from odoo import http
 from odoo.http import request
+from odoo.addons.fieldhub_access.models.policy import TRADES
 from odoo.tools import file_open
 from werkzeug.exceptions import Forbidden
 
@@ -34,7 +35,7 @@ class MepSync(http.Controller):
                                                       ('state', '=', 'done'), ('mep_signed_pdf', '=', False)])
         products = env['product.product'].sudo().search(
             [('type', '=', 'consu'), ('company_id', 'in', env.companies.ids + [False])], limit=1000)
-        return {'projects': [[p.id, p.name] for p in projects],
+        return {'trades': TRADES, 'projects': [[p.id, p.name] for p in projects],
                 'products': [[p.id, p.display_name] for p in products],
                 'deliveries': [{'id': p.id, 'name': p.name, 'project': p.mep_request_id.project_id.name,
                                 'lines': [[l.id, l.product_id.display_name, l.quantity]

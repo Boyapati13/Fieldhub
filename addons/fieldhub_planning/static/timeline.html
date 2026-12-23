@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Timeline</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FieldHub | Timeline</title><link rel="icon" href="/web/static/img/favicon.ico">
 <style>body{font:14px system-ui;margin:12px}.row{display:grid;grid-template-columns:200px minmax(840px,1fr);border-bottom:1px solid #ddd}.lane{position:relative;height:30px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/6 - 1px),#ccc 0 calc(100%/6))}.bar{position:absolute;top:4px;height:22px;background:#2563a8;color:#fff;overflow:hidden;white-space:nowrap;border:0;border-radius:4px;touch-action:none;cursor:grab}.bar.clash{background:#b3261e}.bar:disabled{background:#777;cursor:default}#chart{overflow-x:auto}</style></head>
-<body><a href="/odoo">Back</a> <select id="project" aria-label="Project"></select> <button id="prev">Earlier</button> <button id="next">Later</button> <span id="status" role="status"></span>
+<body><a href="/odoo"><img src="/web/static/img/fieldhub-192x192.png" alt="FieldHub home" width="32" height="32"></a> <select id="project" aria-label="Project"></select> <button id="prev">Earlier</button> <button id="next">Later</button> <span id="status" role="status"></span>
 <p>Drag a bar, or focus it and press the arrow keys. Red means it starts before a predecessor ends. Published shifts are fixed.</p><div id="chart"></div>
 <script>
 const $ = s => document.querySelector(s);

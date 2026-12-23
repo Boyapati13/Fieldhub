@@ -1,10 +1,17 @@
+import base64
 import uuid
 import psycopg2
 from odoo import api, fields, models, Command
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools.binary import BinaryBytes
 from odoo.addons.fieldhub_access.models.policy import TRADES
 
 LOCKED = {'state', 'sync_attempts', 'last_sync_error'}
+
+
+class Company(models.Model):
+    _inherit = 'res.company'
+    mep_day_rate = fields.Float('Default site day rate', help='Used for labour captured in the field.')
 
 
 class Project(models.Model):
@@ -38,6 +45,8 @@ class Capture(models.Model):
     client_uuid = fields.Char('Client UUID', required=True, copy=False, default=lambda s: str(uuid.uuid4()))
     sync_attempts = fields.Integer(readonly=True, copy=False)
     last_sync_error = fields.Text(readonly=True, copy=False)
+    note = fields.Text()
+    photo_ids = fields.Many2many('ir.attachment', string='Site photos', readonly=True, copy=False)
     analytic_line_ids = fields.Many2many('account.analytic.line', readonly=True, copy=False)
     _uuid = models.Constraint('UNIQUE(client_uuid)', 'This capture was already received.')
 
@@ -48,12 +57,12 @@ class Capture(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if any((LOCKED | {'analytic_line_ids', 'captured_by'}) & v.keys() for v in vals_list):
+        if any((LOCKED | {'analytic_line_ids', 'captured_by', 'photo_ids'}) & v.keys() for v in vals_list):
             raise AccessError(self.env._('Status is set by the workflow.'))
         return super().create(vals_list)
 
     def write(self, vals):
-        if (LOCKED | {'analytic_line_ids', 'captured_by', 'client_uuid'}) & vals.keys():
+        if (LOCKED | {'analytic_line_ids', 'captured_by', 'client_uuid', 'photo_ids'}) & vals.keys():
             raise AccessError(self.env._('Status is set by the workflow.'))
         if any(r.state == 'posted' for r in self):
             raise UserError(self.env._('Posted captures are locked.'))
@@ -118,6 +127,20 @@ class Capture(models.Model):
                 rec.analytic_line_ids.unlink()
             rec._set({'state': 'rejected'})
 
+    def _add_photos(self, photos):
+        if not isinstance(photos, list) or len(photos) > 6:
+            raise ValidationError(self.env._('Attach up to six photos.'))
+        files = []
+        for index, data in enumerate(photos):
+            raw = base64.b64decode(str(data).split(',')[-1])
+            if not raw.startswith(b'\xff\xd8\xff') or len(raw) > 3_000_000:
+                raise ValidationError(self.env._('Photos must be JPEG files under 3 MB.'))
+            files.append({'name': 'site-%s.jpg' % (index + 1), 'raw': BinaryBytes(raw), 'mimetype': 'image/jpeg',
+                          'res_model': self._name, 'res_id': self.id})
+        if files:
+            self.check_access('write')
+            self._set({'photo_ids': [Command.set(self.env['ir.attachment'].sudo().create(files).ids)]})
+
     @api.model
     def _sync_batch(self, records):
         """Create and post a batch; report each record separately."""
@@ -137,10 +160,11 @@ class Capture(models.Model):
                     else:
                         if not rec:
                             vals = {k: data[k] for k in ('client_uuid', 'project_id', 'phase_id',
-                                                         'capture_date', 'trade') if k in data}
+                                                         'capture_date', 'trade', 'note') if k in data}
                             for f in ('labour_lines', 'material_lines', 'progress_lines'):
                                 vals[f] = [Command.create(line) for line in data.get(f, [])]
                             rec = self.create(vals)
+                            rec._add_photos(data.get('photos') or [])
                         rec._set({'state': 'queued', 'sync_attempts': rec.sync_attempts + 1})
                         try:
                             with self.env.cr.savepoint():
@@ -191,7 +215,7 @@ class Labour(models.Model):
     trade = fields.Selection(TRADES, required=True, default='mechanical')
     headcount = fields.Integer(required=True, default=1)
     hours = fields.Float(required=True, string='Hours per person')
-    day_rate = fields.Float(required=True)
+    day_rate = fields.Float(required=True, default=lambda s: s.env.company.sudo().mep_day_rate)
     hours_per_day = fields.Float(required=True, default=8)
     cost = fields.Float(compute='_cost', store=True)
     _positive = models.Constraint('CHECK(headcount >= 0 AND hours >= 0 AND day_rate >= 0 AND hours_per_day > 0)',

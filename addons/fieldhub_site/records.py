@@ -4,8 +4,8 @@ from odoo.exceptions import AccessError, ValidationError
 from odoo.addons.fieldhub_access.models.policy import TRADES
 
 KINDS = [('rfi', 'RFI'), ('submittal', 'Submittal'), ('snag', 'Snag'),
-         ('variation', 'Variation'), ('inspection', 'Inspection'), ('diary', 'Site diary')]
-PREFIX = {'rfi': 'RFI', 'submittal': 'SUB', 'snag': 'SNG', 'variation': 'VO', 'inspection': 'ITR', 'diary': 'SD'}
+         ('variation', 'Variation'), ('inspection', 'Inspection'), ('permit', 'Permit to work'), ('diary', 'Site diary')]
+PREFIX = {'rfi': 'RFI', 'submittal': 'SUB', 'snag': 'SNG', 'variation': 'VO', 'inspection': 'ITR', 'permit': 'PTW', 'diary': 'SD'}
 STATES = [('draft', 'Draft'), ('open', 'Open'), ('answered', 'Answered'),
           ('closed', 'Closed'), ('void', 'Void')]
 OUTCOMES = [('approved', 'Approved'), ('comments', 'Approved with comments'),
@@ -45,6 +45,10 @@ class SiteRecord(models.Model):
     overdue = fields.Boolean(compute='_overdue', search='_search_overdue')
     cost_impact = fields.Monetary(currency_field='company_currency_id')
     days_impact = fields.Integer(string='Programme impact (days)')
+    permit_type = fields.Selection([('hot_work', 'Hot work'), ('height', 'Working at height'),
+                                    ('confined', 'Confined space'), ('electrical', 'Electrical isolation'),
+                                    ('excavation', 'Excavation'), ('lifting', 'Lifting operation')])
+    valid_from = fields.Date()
     diary_date = fields.Date()
     weather = fields.Char()
     manpower = fields.Integer(string='Workers on site')
@@ -132,15 +136,18 @@ class SiteRecord(models.Model):
         return super(SiteRecord, self).write(dict(extra, state=target))
 
     def action_issue(self):
+        if any(r.kind == 'permit' and not (r.permit_type and r.valid_from and r.due_date
+                                           and r.valid_from <= r.due_date) for r in self):
+            raise ValidationError(self.env._('Enter the permit type and a valid date range.'))
         if any(r.kind == 'inspection' and not r.check_ids for r in self):
             raise ValidationError(self.env._('Choose a test plan or add checks.'))
         return self._move(('draft',), 'open', issued_on=fields.Date.context_today(self))
 
     def action_answer(self):
         # Submittal and variation outcomes are approvals.
-        self.filtered(lambda x: x.kind in ('submittal', 'variation'))._need_admin()
+        self.filtered(lambda x: x.kind in ('submittal', 'variation', 'permit'))._need_admin()
         for r in self:
-            if r.kind in ('submittal', 'variation') and not r.outcome:
+            if r.kind in ('submittal', 'variation', 'permit') and not r.outcome:
                 raise ValidationError(self.env._('Select the review outcome.'))
             if r.kind in ('rfi', 'snag') and not (r.response or '').strip():
                 raise ValidationError(self.env._('Record the response or rectification.'))

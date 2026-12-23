@@ -159,7 +159,7 @@ class TestPages(HttpCase):
         self.browser_js('/hub', """
             const navbar = document.querySelector('.o_main_navbar');
             if (!document.body.classList.contains('fieldhub-backend') ||
-                getComputedStyle(navbar).backgroundColor !== 'rgb(21, 52, 91)') {
+                getComputedStyle(navbar).backgroundColor !== 'rgb(21, 41, 77)') {
                 throw new Error('Backend theme not applied');
             }
             console.log('test successful');

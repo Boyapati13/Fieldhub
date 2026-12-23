@@ -171,3 +171,26 @@ class TestMaterialBrowser(HttpCase, Chain):
         })().catch(e => console.error(e));''', login='tech',
             ready="document.querySelector('canvas') !== null")
         self.assertTrue(picking.is_signed)
+
+    def test_offline_capture_with_photo(self):
+        setup_chain(self)
+        self.env.company.mep_day_rate = 80
+        self.browser_js('/mep/site', '''(async () => {
+            const wait = async (test) => { for (let i = 0; i < 80; i++) { if (test()) return; await new Promise(r => setTimeout(r, 100)); } throw new Error('timeout ' + document.body.innerText); };
+            const canvas = Object.assign(document.createElement('canvas'), {width: 40, height: 30});
+            const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            const files = new DataTransfer(); files.items.add(new File([blob], 'a.png', {type: 'image/png'}));
+            document.querySelector('#photos').files = files.files;
+            document.querySelector('#workers').value = 2;
+            document.querySelector('#hours').value = 8;
+            Object.defineProperty(navigator, 'onLine', {configurable: true, get: () => false});
+            document.querySelector('#capture').click();
+            await wait(() => document.querySelector('#status').textContent.includes('1 waiting'));
+            delete navigator.onLine;
+            dispatchEvent(new Event('online'));
+            await wait(() => document.querySelector('#status').textContent.includes('All sent'));
+            console.log('test successful');
+        })().catch(e => console.error(e));''', login='tech',
+            ready="document.querySelector('#cproject option') !== null")
+        capture = self.env['mep.site.capture'].search([('project_id', '=', self.project.id)])
+        self.assertEqual((capture.state, len(capture.photo_ids), capture.labour_lines.cost), ('posted', 1, 160))

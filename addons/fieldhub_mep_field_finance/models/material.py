@@ -2,12 +2,14 @@ import base64
 import io
 import uuid
 
+from PIL import Image
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from odoo import api, fields, models, Command
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools.binary import BinaryBytes
+from odoo.tools import file_open
 
 WAREHOUSE, PURCHASING = 'stock.group_stock_user', 'purchase.group_purchase_user'
 FIELD = 'fieldhub_mep_field_finance.group_mep_field_user'
@@ -386,6 +388,9 @@ class Picking(models.Model):
             pdf.drawString(40, y, value[:105])
             y -= 16
 
+        with file_open('web/static/img/fieldhub-192x192.png', 'rb') as handle:
+            pdf.drawImage(ImageReader(Image.open(io.BytesIO(handle.read()))), 495, 765, width=60, height=60,
+                          preserveAspectRatio=True, mask='auto')
         text(self.env._('Site delivery note %s', self.name))
         text(self.env._('Project: %s', self.mep_request_id.project_id.name))
         for line in self.move_ids.move_line_ids:
