@@ -11,6 +11,9 @@ LOCKED = {'state', 'sync_attempts', 'last_sync_error'}
 
 class Company(models.Model):
     _inherit = 'res.company'
+    mep_labour_cost_source = fields.Selection(
+        [('capture', 'Site captures'), ('timesheet', 'Timesheets')], required=True, default='capture',
+        string='Project labour cost comes from', help='Only one source posts labour cost, to avoid counting it twice.')
     mep_day_rate = fields.Float('Default site day rate', help='Used for labour captured in the field.')
 
 
@@ -96,7 +99,8 @@ class Capture(models.Model):
         base = {'account_id': project.account_id.id, 'date': rec.capture_date, 'mep_capture_id': rec.id,
                 'company_id': rec.company_id.id or self.env.company.id}
         vals = [dict(base, name=self.env._('Labour: %s', dict(TRADES)[l.trade]), amount=-l.cost)
-                for l in rec.labour_lines]
+                for l in rec.labour_lines
+                if (rec.company_id or self.env.company).mep_labour_cost_source == 'capture']
         for line in rec.material_lines:
             line._mep_consume()
             move, delivery = line.delivery_consumed_move_id, line.delivery_move_line_id
@@ -263,6 +267,20 @@ class Progress(models.Model):
     def _same_project(self):
         if any(l.sudo().boq_line_id.project_id != l.sudo().capture_id.project_id for l in self):
             raise ValidationError(self.env._('The BOQ line belongs to another project.'))
+
+
+class Timesheet(models.Model):
+    _inherit = 'account.analytic.line'
+
+    def _timesheet_postprocess_values(self, values):
+        result = super()._timesheet_postprocess_values(values)
+        for line in self.sudo():
+            # Site-managed projects are costed from captures; timesheets keep the hours only.
+            company = line.project_id.company_id or line.company_id
+            if line.project_id.mep_user_ids and company.mep_labour_cost_source == 'capture' \
+                    and 'amount' in result[line.id]:
+                result[line.id]['amount'] = 0
+        return result
 
 
 class SiteDiary(models.Model):
