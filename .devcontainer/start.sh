@@ -20,24 +20,36 @@ fi
 if [[ ! -f "$state/server.conf" ]]; then
   printf '[options]\nadmin_passwd = %s\n' "$(python -c 'import secrets; print(secrets.token_hex(32))')" > "$state/server.conf"
 fi
-opts=(-c "$state/server.conf" -d fieldhub --db_host="$state" --data-dir="$state/data" --db-filter='^fieldhub$' --no-database-list --max-cron-threads=0)
-if [[ ! -f "$state/initialized" ]]; then
-  echo 'Preparing FieldHub. Initial installation takes several minutes.'
+opts=(-c "$state/server.conf" -d fieldhub --db_host="$state" --data-dir="$state/data" --db-filter='^fieldhub$' --no-database-list --max-cron-threads=1)
+apps=fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance,project,sale_management,purchase,stock,hr,hr_timesheet,hr_holidays,hr_attendance,hr_expense,calendar,contacts,crm,fleet,maintenance,mrp,spreadsheet_dashboard
+if [[ ! -f "$state/suite-installed" ]]; then
+  echo 'Preparing FieldHub. Installing all apps takes several minutes.'
+  # -u brings modules from an earlier setup up to date; -i adds the rest.
+  update=(); [[ -f "$state/initialized" ]] && update=(-u fieldhub_access,fieldhub_planning)
   python odoo-bin "${opts[@]}" --no-http --stop-after-init --without-demo=True \
-    -i fieldhub_planning,fieldhub_access,sale_management,purchase,stock,hr_timesheet,crm,hr_attendance,hr_expense,fleet,maintenance,mrp >"$state/install.log" 2>&1 || { tail -40 "$state/install.log"; exit 1; }
+    -i "$apps" "${update[@]}" >"$state/install.log" 2>&1 || { tail -40 "$state/install.log"; exit 1; }
   python odoo-bin shell "${opts[@]}" --no-http <<'PY'
 from pathlib import Path
 import secrets
+admin = env.ref('base.user_admin')
 key = Path.home() / '.fieldhub' / 'admin-password'
-key.write_text(secrets.token_urlsafe(24) + '\n')
-env.ref('base.user_admin').write({'password': key.read_text().strip()})
-env['ir.config_parameter'].sudo().set_str('auth_signup.invitation_scope', 'b2b')
+if not key.exists():
+    key.write_text(secrets.token_urlsafe(24) + '\n')
+    admin.write({'password': key.read_text().strip()})
+    env['ir.config_parameter'].sudo().set_str('auth_signup.invitation_scope', 'b2b')
+for xmlid in ('fieldhub_access.group_master', 'fieldhub_access.group_company_admin',
+              'fieldhub_mep_field_finance.group_mep_finance', 'project.group_project_manager',
+              'sales_team.group_sale_manager', 'purchase.group_purchase_manager', 'stock.group_stock_manager',
+              'hr.group_hr_manager', 'hr_timesheet.group_timesheet_manager'):
+    group = env.ref(xmlid, raise_if_not_found=False)
+    if group:
+        admin.write({'group_ids': [(4, group.id)]})
+if not env['fieldhub.workspace'].search_count([('company_id', '=', env.company.id)]):
+    env['fieldhub.workspace'].create({'name': env.company.name, 'company_id': env.company.id,
+                                      'enabled': True, 'admin_ids': [(4, admin.id)]})
 env.cr.commit()
 PY
-  touch "$state/initialized" "$state/planning-installed"
-elif [[ ! -f "$state/planning-installed" ]]; then
-  python odoo-bin "${opts[@]}" --no-http --stop-after-init --without-demo=True -i fieldhub_planning >"$state/planning-install.log" 2>&1 || { tail -40 "$state/planning-install.log"; exit 1; }
-  touch "$state/planning-installed"
+  touch "$state/initialized" "$state/suite-installed"
 fi
 if ! curl -fsS http://127.0.0.1:8069/web/login >/dev/null 2>&1; then
   nohup python odoo-bin "${opts[@]}" --http-interface=127.0.0.1 --http-port=8069 >"$state/server.log" 2>&1 </dev/null 9>&- &
