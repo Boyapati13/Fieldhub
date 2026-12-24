@@ -20,3 +20,6 @@ buy_mep_material_request,mep.material.request buy,mep.material.request,purchase.
 field_mep_material_request_line,mep.material.request.line field,mep.material.request.line,fieldhub_mep_field_finance.group_mep_field_user,crud,"[('request_id.project_id.mep_user_ids','in',[user.id])]"
 wh_mep_material_request_line,mep.material.request.line wh,mep.material.request.line,stock.group_stock_user,r,"[('request_id.project_id.company_id','in',company_ids + [False])]"
 buy_mep_material_request_line,mep.material.request.line buy,mep.material.request.line,purchase.group_purchase_user,r,"[('request_id.project_id.company_id','in',company_ids + [False])]"
+admin_setup,Project setup admin,mep.project.setup,fieldhub_access.group_company_admin,cru,"[('create_uid','=',user.id)]"
+master_setup,Project setup master,mep.project.setup,fieldhub_access.group_master,cru,"[('create_uid','=',user.id)]"
+boq_import,BOQ upload,mep.boq.import,fieldhub_mep_field_finance.group_mep_field_approver,cru,"[('create_uid','=',user.id)]"

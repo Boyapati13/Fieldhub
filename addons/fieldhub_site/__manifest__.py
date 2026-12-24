@@ -1,6 +1,6 @@
 {
     'name': 'FieldHub Site Registers',
-    'version': '20.0.1.2.0',
+    'version': '20.0.1.3.0',
     'license': 'LGPL-3',
     'author': 'FieldHub',
     'summary': 'RFIs, submittals, snags, variations and site diary for construction and MEP',

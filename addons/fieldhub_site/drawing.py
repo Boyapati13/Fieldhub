@@ -9,13 +9,17 @@ SYSTEM = {'status', 'superseded_by'}
 class Drawing(models.Model):
     _name = 'fieldhub.drawing'
     _inherit = 'fieldhub.scoped'
-    _description = 'Drawing revision'
+    _description = 'Project document revision'
     _rec_name = 'number'
     _order = 'number, id desc'
 
     package_id = fields.Many2one('fieldhub.work.package', required=True, ondelete='restrict', index=True)
     project_id = fields.Many2one(related='package_id.project_id', store=True, index=True)
     workspace_id = fields.Many2one(related='package_id.workspace_id', store=True)
+    category = fields.Selection([('drawing', 'Drawing'), ('contract', 'Contract'), ('specification', 'Specification'),
+                                 ('method', 'Method statement / risk assessment'), ('certificate', 'Certificate'),
+                                 ('manual', 'O&M manual'), ('correspondence', 'Correspondence'),
+                                 ('photo', 'Photo'), ('other', 'Other')], default='drawing', required=True)
     number = fields.Char(required=True)
     title = fields.Char(required=True)
     discipline = fields.Selection(TRADES, required=True, default='mechanical')
@@ -24,7 +28,7 @@ class Drawing(models.Model):
     status = fields.Selection([('current', 'Current'), ('superseded', 'Superseded')],
                               default='current', required=True, readonly=True, copy=False)
     superseded_by = fields.Many2one('fieldhub.drawing', readonly=True, copy=False, ondelete='restrict')
-    attachment = fields.Binary(attachment=True, string='Drawing file')
+    attachment = fields.Binary(attachment=True, string='File')
     attachment_name = fields.Char()
     notes = fields.Text()
 
