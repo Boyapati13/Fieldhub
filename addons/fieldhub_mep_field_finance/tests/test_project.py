@@ -65,3 +65,12 @@ class TestProjectTools(TransactionCase):
             {'name': 'X', 'workspace_id': self.workspace.id, 'partner_id': self.client.id})
         with self.assertRaises(AccessError):
             wizard.action_create()
+
+    def test_project_and_documents_are_on_the_fieldhub_menu(self):
+        menus = self.env['ir.ui.menu'].with_user(self.admin)._visible_menu_ids()
+        for name in ('menu_fieldhub_new_project', 'menu_fieldhub_documents'):
+            menu = self.env.ref('fieldhub_mep_field_finance.%s' % name)
+            self.assertIn(menu.id, menus)
+            self.assertEqual(menu.parent_id, self.env.ref('fieldhub_access.root'))
+        view = self.env['fieldhub.secure.project'].get_views([(False, 'list')])['views']['list']['arch']
+        self.assertIn('create="0"', view)
