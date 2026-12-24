@@ -1,7 +1,7 @@
 name: FieldHub integration
 on:
   push:
-    branches: [fieldhub-integration]
+    branches: [fieldhub-integration, fieldhub-planning, fieldhub-site, fieldhub-mep-field-finance, "20.0"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
           POSTGRES_PASSWORD: local_ci_only
           POSTGRES_DB: fieldhub_test
         ports: ['5432:5432']
-        options: --health-cmd="pg_isready -U fieldhub" --health-interval=5s --health-timeout=5s --health-retries=12
+        options: --health-cmd="pg_isready -U fieldhub -d fieldhub_test" --health-interval=5s --health-timeout=5s --health-retries=12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,11 +36,13 @@ jobs:
             .venv/bin/python odoo-bin --db_host=127.0.0.1 --db_user=fieldhub -d fieldhub_test --stop-after-init "$@"
           }
           set -o pipefail
-          run_server -i fieldhub_access,fieldhub_branding,sale_management,purchase,stock,hr_timesheet,crm,hr_attendance,hr_expense,fleet,maintenance,mrp --test-enable --test-tags /fieldhub_access,/fieldhub_branding 2>&1 | tee "$RUNNER_TEMP/fieldhub.log"
+          run_server -i fieldhub_mep_field_finance,fieldhub_site,fieldhub_planning,fieldhub_access,fieldhub_branding,sale_management,purchase,stock,hr_timesheet,crm,hr_attendance,hr_expense,fleet,maintenance,mrp --test-enable --test-tags /fieldhub_mep_field_finance,/fieldhub_site,/fieldhub_planning,/fieldhub_access,/fieldhub_branding 2>&1 | tee "$RUNNER_TEMP/fieldhub.log"
           grep -q 'Starting TestPages.test_browser_identity' "$RUNNER_TEMP/fieldhub.log"
           grep -q 'Starting TestPages.test_browser_dashboard' "$RUNNER_TEMP/fieldhub.log"
           grep -q "Starting TestPages.test_browser_backend" "$RUNNER_TEMP/fieldhub.log"
-          if grep -E 'skipped (TestPages|TestAccess|TestBusinessFlows)' "$RUNNER_TEMP/fieldhub.log"; then
+          grep -q "Starting TestPlanning.test_scoped_schedule" "$RUNNER_TEMP/fieldhub.log"
+          grep -q 'Starting TestSchedulePage.test_planner_browser' "$RUNNER_TEMP/fieldhub.log"
+          if grep -E 'skipped (TestPages|TestAccess|TestBusinessFlows|TestPlanning|TestSchedulePage|TestSite|TestSiteAccess|TestDrawing|TestSiteBrowser|TestMep|TestMaterialChain|TestMaterialBrowser|TestPlanningAdvanced|TestPlanningTimeline|TestPermitHandover|TestWholeJob|TestProjectTools|TestServices)' "$RUNNER_TEMP/fieldhub.log"; then
             exit 1
           fi
-          run_server -u fieldhub_access,fieldhub_branding
+          run_server -u fieldhub_mep_field_finance,fieldhub_site,fieldhub_planning,fieldhub_access,fieldhub_branding

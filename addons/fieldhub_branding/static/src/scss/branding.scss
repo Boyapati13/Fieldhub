@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 .fieldhub-login, .fieldhub-backend {
-    --fh-navy: #15345b;
-    --fh-orange: #f58a20;
+    --fh-navy: #15294d;
+    --fh-orange: #f47b1f;
     --fh-paper: #f3f6f9;
-    --fh-grid: rgba(21, 52, 91, .09);
-    --fh-major-grid: rgba(21, 52, 91, .12);
+    --fh-grid: rgba(21, 41, 77, .09);
+    --fh-major-grid: rgba(21, 41, 77, .12);
 }
 @mixin fieldhub-paper {
     background-color: var(--fh-paper);
@@ -19,16 +19,16 @@
     min-height: 100vh;
 }
 .fieldhub-login .o_database_list {
-    background-color: white !important; color: #15345b; width: calc(100% - 1rem);
+    background-color: white !important; color: #15294d; width: calc(100% - 1rem);
     max-width: 420px !important;
     border-radius: 16px;
-    box-shadow: 0 12px 40px rgba(21, 52, 91, .15);
+    box-shadow: 0 12px 40px rgba(21, 41, 77, .15);
     border-top: 5px solid var(--fh-orange) !important;
 }
 .fieldhub-login-brand img { max-width: 100%; height: auto; }
 .fieldhub-login .btn-primary, .fieldhub-backend .btn-primary {
-    --bs-btn-bg: #15345b;
-    --bs-btn-border-color: #15345b;
+    --bs-btn-bg: #15294d;
+    --bs-btn-border-color: #15294d;
     --bs-btn-color: #fff;
     --bs-btn-hover-bg: #244b75;
     --bs-btn-hover-border-color: #244b75;
@@ -50,3 +50,13 @@
 }
 .fieldhub-backend .o_action_manager { @include fieldhub-paper; }
 .fieldhub-backend .o_control_panel { border-bottom: 2px solid var(--fh-orange); }
+
+// Bootstrap is compiled without CSS variables for these, so set the colours directly.
+.fieldhub-login {
+    .btn-primary, .btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+        background-color: #15294d !important; border-color: #15294d !important; color: white !important;
+    }
+    .btn-link, .o_database_list a, .btn-secondary { color: #15294d !important; }
+    .form-control:focus { border-color: #f47b1f; box-shadow: 0 0 0 .2rem rgba(244, 123, 31, .25); }
+}
+.fieldhub-backend .btn-primary { background-color: #15294d !important; border-color: #15294d !important; }

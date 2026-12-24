@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FieldHub | Timeline</title><link rel="icon" href="/web/static/img/favicon.ico">
+<style>body{font:14px system-ui;margin:12px}.row{display:grid;grid-template-columns:200px minmax(840px,1fr);border-bottom:1px solid #ddd}.lane{position:relative;height:30px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/6 - 1px),#ccc 0 calc(100%/6))}.bar{position:absolute;top:4px;height:22px;background:#2563a8;color:#fff;overflow:hidden;white-space:nowrap;border:0;border-radius:4px;touch-action:none;cursor:grab}.bar.clash{background:#b3261e}.bar:disabled{background:#777;cursor:default}#chart{overflow-x:auto}</style></head>
+<body><a href="/odoo"><img src="/web/static/img/fieldhub-192x192.png" alt="FieldHub home" width="32" height="32"></a> <select id="project" aria-label="Project"></select> <button id="prev">Earlier</button> <button id="next">Later</button> <span id="status" role="status"></span>
+<p>Drag a bar, or focus it and press the arrow keys. Red means it starts before a predecessor ends. Published shifts are fixed.</p><div id="chart"></div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const rpc = async (url, params) => { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', params})}); const b = await r.json(); if (b.error) throw new Error(b.error.data?.message || b.error.message); return b.result; };
+let state = {};
+async function load(change = {}) {
+    state = await rpc('/fieldhub/timeline/data', {project: state.project, start: state.start, ...change});
+    $('#project').replaceChildren(...state.projects.map(([value, label]) => el('option', {value, textContent: label, selected: value === state.project})));
+    const rows = [el('div', {className: 'row'}, el('b', {textContent: 'From ' + state.start}), el('div', {textContent: '6 weeks'}))];
+    let group;
+    for (const item of state.rows) {
+        if (item.group !== group) { group = item.group; rows.push(el('h3', {textContent: group})); }
+        const bar = el('button', {className: 'bar' + (item.clash ? ' clash' : ''), textContent: item.label, disabled: !item.movable, title: item.after ? 'After: ' + item.after : item.label});
+        const left = Math.max(item.start, 0), right = Math.min(item.end + 1, state.days);
+        bar.style.left = 100 * left / state.days + '%'; bar.style.width = 100 * Math.max(right - left, 1) / state.days + '%';
+        bar.dataset.id = item.id; bar.dataset.model = item.model;
+        bar.onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(item, e.key === 'ArrowLeft' ? -1 : 1); } };
+        bar.onpointerdown = e => {
+            const from = e.clientX, day = bar.parentElement.clientWidth / state.days;
+            bar.setPointerCapture(e.pointerId);
+            bar.onpointermove = m => bar.style.transform = `translateX(${m.clientX - from}px)`;
+            bar.onpointerup = u => { bar.onpointermove = null; bar.style.transform = ''; const days = Math.round((u.clientX - from) / day); if (days) move(item, days); };
+            bar.onpointercancel = () => { bar.onpointermove = null; bar.style.transform = ''; };
+        };
+        rows.push(el('div', {className: 'row'}, el('div', {textContent: item.label}), el('div', {className: 'lane'}, bar)));
+    }
+    if (!state.rows.length) rows.push(el('p', {textContent: 'Nothing scheduled in this period. Tasks need a planned start and a deadline.'}));
+    $('#chart').replaceChildren(...rows);
+}
+async function move(item, days) {
+    try { await rpc('/fieldhub/timeline/move', {model: item.model, record: item.id, days}); $('#status').textContent = 'Saved'; }
+    catch (e) { $('#status').textContent = e.message; }
+    await load();
+}
+const step = days => { const d = new Date(state.start + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + days); load({start: d.toISOString().slice(0, 10)}); };
+$('#prev').onclick = () => step(-14);
+$('#next').onclick = () => step(14);
+$('#project').onchange = e => load({project: Number(e.target.value)});
+load().catch(e => $('#status').textContent = e.message);
+</script></body></html>

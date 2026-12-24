@@ -6,7 +6,7 @@ from ..models.policy import ROLES
 
 
 class FieldHubPortal(http.Controller):
-    @http.route(['/fieldhub', '/fieldhub/projects'], type='http', auth='user', methods=['GET'])
+    @http.route(['/fieldhub', '/fieldhub/projects'], type='http', auth='user', methods=['GET'], website=True)
     def projects(self, **kw):
         grants = request.env['fieldhub.membership']._current()
         cards = []
@@ -29,7 +29,7 @@ class FieldHubPortal(http.Controller):
         response.headers['Cache-Control'] = 'private, no-store'
         return response
 
-    @http.route('/fieldhub/invitations/accept', type='http', auth='user', methods=['POST'], csrf=True)
+    @http.route('/fieldhub/invitations/accept', type='http', auth='user', methods=['POST'], csrf=True, website=True)
     def accept(self, **kw):
         code = request.httprequest.form.get('token', '').strip()
         try:
@@ -41,7 +41,7 @@ class FieldHubPortal(http.Controller):
             return request.redirect('/fieldhub?failed=1')
         return request.redirect('/fieldhub')
 
-    @http.route('/fieldhub/work', type='http', auth='user', methods=['POST'], csrf=True)
+    @http.route('/fieldhub/work', type='http', auth='user', methods=['POST'], csrf=True, website=True)
     def work(self, package='', action='', note='', item='0', **kw):
         try:
             with request.env.cr.savepoint():

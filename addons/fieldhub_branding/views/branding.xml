@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <template id="login_branding" inherit_id="web.login_layout" name="FieldHub login">
-        <xpath expr="//t[@t-call='web.frontend_layout']" position="attributes">
+    <template id="login_branding" inherit_id="web.login_layout" name="FieldHub login" priority="30">
+        <xpath expr="t[@t-call]" position="attributes">
             <attribute name="body_classname.f">bg-100 fieldhub-login</attribute>
         </xpath>
-        <xpath expr="//div[hasclass('card-body')]/t[@t-out='0']" position="before">
+        <xpath expr="//*[@t-out='0']" position="before">
             <div class="fieldhub-login-brand text-center mb-4">
                 <img src="/web/static/img/fieldhub-logo.webp" alt="FieldHub Construction ERP" width="296" height="140"/>
             </div>
         </xpath>
-        <xpath expr="//t[@t-call='web.frontend_layout']" position="inside">
+        <xpath expr="t[@t-call]" position="inside">
             <t t-set="title" t-value="'FieldHub | Construction ERP'"/>
             <t t-set="x_icon" t-value="'/web/static/img/fieldhub-192x192.png'"/>
         </xpath>

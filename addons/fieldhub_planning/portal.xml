@@ -1,0 +1,122 @@
+<odoo>
+  <template id="schedule_link" inherit_id="fieldhub_access.workspace">
+    <xpath expr="//main/h1" position="after"><a class="btn btn-primary mb-3" href="/fieldhub/schedule">My schedule</a></xpath>
+  </template>
+  <template id="schedule_page" name="FieldHub schedule">
+    <t t-call="web.frontend_layout" title="'FieldHub | My schedule'" no_header="True" no_footer="True" body_classname.f="fieldhub-login">
+      <div style="background:#15345b;border-bottom:4px solid #f58a20" class="p-3 text-white">
+        <div class="container d-flex justify-content-between"><strong>FieldHub</strong><a class="text-white" href="/fieldhub">My projects</a></div>
+      </div>
+      <div class="container py-4" id="fh-schedule" t-att-data-version="version">
+        <p hidden="hidden" class="alert alert-info" role="status" id="fh-update">Your schedule changed. <a href="/fieldhub/schedule">Refresh to review</a></p>
+        <script src="/fieldhub_planning/static/src/updates.js" defer="defer"/>
+        <h1>My schedule</h1>
+        <details t-if="routes" class="p-3 bg-white rounded my-3">
+          <summary>Daily itineraries</summary>
+          <p>Opening a route shares the listed site addresses with Google Maps. Stops follow your shift order.</p>
+          <div t-foreach="routes" t-as="r" class="my-2">
+            <strong t-out="r[0]"/> · <t t-out="r[1]"/>
+            <a t-att-href="r[2]" class="ms-2" target="_blank" rel="noopener noreferrer">Open route</a>
+          </div>
+        </details>
+        <p t-if="failed" class="alert alert-warning">This shift is unavailable. Check your availability and access.</p>
+        <t t-foreach="[True,False]" t-as="assigned">
+          <h2 class="h4 mt-4" t-out="'Assigned to me' if assigned else 'Open shifts'"/>
+          <t t-set="rows" t-value="[r for r in items if r['assigned'] == assigned and (assigned or r['future'])]"/>
+          <p t-if="not rows">No upcoming shifts.</p>
+          <article t-foreach="rows" t-as="r" class="bg-white shadow-sm rounded mb-3 p-3" style="border-left:4px solid #f58a20">
+            <div class="text-muted"><t t-out="r['project']"/> · <t t-out="r['package']"/></div>
+            <h3 class="h5" t-out="r['name']"/>
+            <p><t t-out="r['start']"/> · <t t-out="r['hours']"/> h</p>
+            <p t-if="r['site']" t-out="r['site']"/>
+            <form t-if="r['future']" action="/fieldhub/schedule/change" method="post">
+              <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+              <input type="hidden" name="shift" t-att-value="r['id']"/>
+              <button type="submit" class="btn btn-primary" name="action" t-att-value="'release' if assigned else 'claim'" t-out="'Release shift' if assigned else 'Claim shift'"/>
+            </form>
+          </article>
+        </t>
+      </div>
+    </t>
+  </template>
+  <template id="plan_page" name="Weekly timeline">
+    <t t-call="web.frontend_layout" title="'FieldHub | Planning'" no_header="True" no_footer="True" body_classname.f="fieldhub-login">
+      <div class="p-3 text-white" style="background:#15345b;border-bottom:4px solid #f58a20">
+        <div class="container-fluid d-flex justify-content-between"><strong>FieldHub / Planning</strong><a class="text-white" href="/hub">Back to workspace</a></div>
+      </div>
+      <div id="fh-board" class="container-fluid p-4">
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+          <h1 class="h3 me-auto mb-0">Weekly timeline</h1>
+          <a class="btn btn-light" t-attf-href="?day={{prev}}">Previous</a><a href="/fieldhub/plan">Today</a><a class="btn btn-light" t-attf-href="?day={{following}}">Next</a>
+          <form id="fh-change" class="o_no_wait_lazy_js" action="/fieldhub/plan/change" method="post">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <input type="hidden" name="day" t-att-value="week"/>
+            <input type="hidden" name="member"/><input type="hidden" name="shift"/>
+            <input type="hidden" name="command" value="copy"/>
+            <button type="submit" class="btn btn-primary">Copy previous week as drafts</button>
+          </form>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-lg-3" t-foreach="[('Allocated hours',allocated),('Open shifts',open_count),('Published',published),('Tasks',len(tasks))]" t-as="kpi">
+            <div class="bg-white border rounded p-3"><strong style="color:#15345b" class="fs-4 me-2" t-out="kpi[1]"/><t t-out="kpi[0]"/></div>
+          </div>
+        </div>
+        <details class="bg-white shadow-sm rounded p-3 mb-3">
+          <summary class="fw-bold">Draft editor · works during connection loss</summary>
+          <p>Keep this tab open. Changes stay in memory and sync together on reconnect. Closing or reloading discards unsent edits.</p>
+          <form id="fh-editor" class="o_no_wait_lazy_js row g-2 align-items-end">
+            <label class="col-md-4">Draft
+              <select class="form-select" name="draft">
+                <option value="">New shift</option>
+                <option t-foreach="drafts" t-as="d" t-att-value="d['id']" t-att-data-name="d['name']" t-att-data-role="d['role']" t-att-data-package="d['package']"
+                        t-att-data-start="d['start']" t-att-data-hours="d['hours']" t-att-data-version="d['version']" t-out="d['name'] + ' · ' + d['start']"/>
+              </select>
+            </label>
+            <label class="col-md-4">Work package<select class="form-select" name="package" required="required">
+              <option t-foreach="packages" t-as="pack" t-att-value="pack[0]" t-out="pack[1]"/>
+            </select></label>
+            <label class="col-md-4">Shift name<input class="form-control" name="title" maxlength="160" required="required"/></label>
+            <label class="col-md-3">Role<select class="form-select" name="role">
+              <option t-foreach="roles" t-as="role" t-att-value="role[0]" t-out="role[1]"/>
+            </select></label>
+            <label class="col-md-4">Start<input type="datetime-local" class="form-control" name="start" required="required"/></label>
+            <label class="col-md-2">Hours<input type="number" min="0.01" max="24" step="any" value="8" class="form-control" name="hours" required="required"/></label>
+            <div class="col-md-3"><button type="submit" class="btn btn-primary">Save draft</button>
+              <button type="button" class="btn btn-light" id="fh-retry">Retry sync</button></div>
+          </form>
+          <p id="fh-sync" class="mt-2" role="status"/>
+          <ul id="fh-queue"/>
+        </details>
+        <p>Drag a green task to a day in the header to change its start date. Drag an orange draft to a person or to Open shifts. Published shifts appear in navy. Times in <t t-out="zone"/>.</p>
+        <p t-if="failed" class="alert alert-warning">No change made. Check role, work package and availability.</p>
+        <div class="overflow-auto rounded shadow-sm bg-white">
+          <div style="min-width:1000px">
+            <div class="d-flex text-white text-center py-2" style="background:#15345b">
+              <strong style="width:22%">Assignment</strong><span t-foreach="days" t-as="day" t-att-data-day="str(day_index)" t-out="day" style="width:11.142857%"/>
+            </div>
+            <div t-foreach="tasks" t-as="task" class="d-flex border-bottom">
+              <div class="p-3" style="width:22%"><a t-attf-href="/hub/m-project.task/{{task['id']}}" t-out="task['name']"/><div t-out="task['project']"/></div>
+              <div style="width:78%;background:repeating-linear-gradient(90deg,#d9e3ed 0 1px,transparent 1px 14.285714%)" class="py-2">
+                <div draggable="true" t-att-data-task="task['id']" t-attf-style="cursor:grab;margin-left:{{task['left']}}%;width:{{task['width']}}%;height:14px;border-radius:4px;background:#1a776d"/>
+                <small class="px-2" t-out="task['dates']"/>
+                <small><t t-out="task['actual']"/> / <t t-out="task['planned']"/> h · <t t-out="task['percent']"/>%</small>
+                <small t-if="task['blocked_by']" class="ms-2">After <t t-out="task['blocked_by']"/></small>
+              </div>
+            </div>
+            <div t-foreach="lanes" t-as="lane" t-att-data-worker="str(lane['id'])" class="d-flex border-bottom">
+              <div class="p-3" style="width:22%"><strong t-out="lane['label']"/><div class="text-muted"><t t-out="round(lane['total'],1)"/> h</div></div>
+              <div style="width:78%;background:repeating-linear-gradient(90deg,#d9e3ed 0 1px,transparent 1px 14.285714%)" class="py-2">
+                <div t-foreach="lane['bars']" t-as="bar" class="mb-1">
+                  <div t-att-draggable="'true' if bar['draft'] else 'false'" t-att-data-shift="bar['id']"
+                       t-attf-style="margin-left:{{bar['left']}}%;width:{{bar['width']}}%;height:14px;border-radius:4px;background:{{'#f58a20' if bar['draft'] else '#15345b'}};cursor:{{'grab' if bar['draft'] else 'default'}}"/>
+                  <small class="px-2" t-out="bar['span'] + ' · ' + bar['project'] + ' / ' + bar['title']"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <script src="/fieldhub_planning/static/src/timeline.js" defer="defer"/>
+    </t>
+  </template>
+</odoo>
