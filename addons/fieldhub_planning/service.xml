@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="task_service_form" model="ir.ui.view">
+        <field name="name">project.task.service</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="fh_service" invisible="1"/><field name="fh_completed" invisible="1"/>
+                <button name="action_as_job" type="object" string="Make service job" invisible="fh_service or not id" groups="project.group_project_user"/>
+                <button name="action_book_visit" type="object" string="Book visit" invisible="not id" groups="project.group_project_user"/>
+                <button name="action_complete_job" type="object" string="Complete job" class="btn-primary" invisible="not fh_service or fh_completed" groups="project.group_project_user"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Service job" invisible="not fh_service">
+                    <group><field name="fh_address"/><field name="fh_signed_name" readonly="fh_completed"/><field name="fh_completed"/></group>
+                    <field name="fh_work_report" placeholder="Work done, parts fitted, follow-up needed" readonly="fh_completed"/>
+                    <field name="fh_signature" widget="signature" readonly="fh_completed"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="service_jobs" model="ir.actions.act_window">
+        <field name="name">Service jobs</field><field name="res_model">project.task</field>
+        <field name="view_mode">list,kanban,calendar,form</field>
+        <field name="domain">[('fh_service', '=', True)]</field>
+        <field name="context">{'default_fh_service': True}</field>
+    </record>
+    <record id="appointments" model="ir.actions.act_window">
+        <field name="name">Appointments</field><field name="res_model">calendar.event</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="domain">[('res_model', '=', 'project.task')]</field>
+    </record>
+    <menuitem id="services" parent="project.menu_main_pm" name="Services" sequence="3" groups="project.group_project_user"/>
+    <menuitem id="svc_tickets" parent="services" name="Helpdesk tickets" action="ticket_queue" sequence="1"/>
+    <menuitem id="svc_jobs" parent="services" action="service_jobs" sequence="2"/>
+    <menuitem id="svc_appointments" parent="services" action="appointments" sequence="3"/>
+    <menuitem id="svc_timesheets" parent="services" name="Timesheets" action="hr_timesheet.act_hr_timesheet_line" sequence="4" groups="hr_timesheet.group_hr_timesheet_user"/>
+    <menuitem id="svc_shifts" parent="services" name="Shift planning" action="schedule" sequence="5" groups="fieldhub_access.group_company_admin,fieldhub_access.group_master"/>
+    <menuitem id="svc_timeline" parent="services" name="Planning timeline" action="action_timeline" sequence="6" groups="fieldhub_access.group_company_admin"/>
+</odoo>
