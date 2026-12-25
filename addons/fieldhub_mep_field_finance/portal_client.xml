@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="client_home" inherit_id="portal.portal_my_home" name="Construction projects link">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <p><a class="btn btn-outline-primary w-100" href="/my/construction">My construction projects</a></p>
+        </xpath>
+    </template>
+    <template id="client_projects">
+        <t t-call="portal.portal_layout">
+            <h1>My construction projects</h1>
+            <p t-if="not projects">No projects are shared with you yet.</p>
+            <div class="list-group">
+                <a t-foreach="projects" t-as="project" class="list-group-item list-group-item-action" t-attf-href="/my/construction/#{project.id}">
+                    <strong t-out="project.name"/> <span class="text-muted" t-out="project.mep_site_address"/>
+                </a>
+            </div>
+        </t>
+    </template>
+    <template id="client_project">
+        <t t-call="portal.portal_layout">
+            <p><a href="/my/construction">All projects</a></p>
+            <h1 t-out="project.name"/>
+            <p><t t-out="'%.0f' % project.mep_progress"/>% of contract value installed</p>
+            <div class="progress mb-4" role="progressbar" aria-label="Progress" t-att-aria-valuenow="int(project.mep_progress)" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" t-attf-style="width: #{project.mep_progress}%"/>
+            </div>
+            <h2>Variations</h2>
+            <p t-if="not orders">None.</p>
+            <ul class="list-group mb-4">
+                <li t-foreach="orders" t-as="order" class="list-group-item d-flex justify-content-between flex-wrap">
+                    <span><t t-out="order.client_order_ref"/> · <span t-field="order.amount_total"/></span>
+                    <a t-att-href="order.get_portal_url()" t-out="'Signed' if order.state == 'sale' else 'Review and sign'"/>
+                </li>
+            </ul>
+            <h2>Invoices</h2>
+            <p t-if="not invoices">None yet.</p>
+            <ul class="list-group mb-4">
+                <li t-foreach="invoices" t-as="move" class="list-group-item d-flex justify-content-between flex-wrap">
+                    <span><t t-out="move.name"/> · <span t-field="move.amount_total"/></span>
+                    <a t-att-href="move.get_portal_url()" t-out="'Paid' if move.payment_state in ('paid', 'in_payment') else 'View and pay'"/>
+                </li>
+            </ul>
+            <h2>Site updates</h2>
+            <p t-if="not captures">No updates yet.</p>
+            <article t-foreach="captures" t-as="capture" class="card mb-3"><div class="card-body">
+                <h3 class="h5" t-field="capture.capture_date"/>
+                <p style="white-space: pre-line" t-out="capture.client_note"/>
+                <img t-foreach="capture.photo_ids" t-as="photo" class="img-thumbnail me-2 mb-2" style="max-width: 220px" alt="Site progress photo" loading="lazy"
+                     t-attf-src="/my/construction/#{project.id}/photo/#{capture.id}/#{photo.id}"/>
+            </div></article>
+        </t>
+    </template>
+    <record id="capture_client_form" model="ir.ui.view">
+        <field name="name">mep.site.capture.client</field>
+        <field name="model">mep.site.capture</field>
+        <field name="inherit_id" ref="mep_site_capture_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="client_shared" invisible="1"/>
+                <group string="Client update">
+                    <field name="client_note" readonly="client_shared" placeholder="What the client should see. Photos on this capture are shared with it."/>
+                </group>
+                <button name="action_share_client" type="object" string="Share with client" invisible="client_shared or state != 'posted'" groups="fieldhub_mep_field_finance.group_mep_field_approver"/>
+                <button name="action_unshare_client" type="object" string="Stop sharing" invisible="not client_shared" groups="fieldhub_mep_field_finance.group_mep_field_approver"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="project_client_form" model="ir.ui.view">
+        <field name="name">project.project.client</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside"><group string="Client portal"><field name="mep_client_portal"/></group></xpath>
+        </field>
+    </record>
+    <record id="variation_client_form" model="ir.ui.view">
+        <field name="name">fieldhub.site.record.client</field>
+        <field name="model">fieldhub.site.record</field>
+        <field name="inherit_id" ref="variation_contract_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_add_to_contract']" position="before">
+                <button name="action_send_to_client" type="object" string="Send to client to sign" invisible="mep_boq_line_id or outcome not in ('approved', 'comments') or state not in ('answered', 'closed')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
