@@ -64,7 +64,7 @@ class Capture(models.Model):
     @api.depends('project_id', 'capture_date', 'trade')
     def _compute_display_name(self):
         for r in self:
-            r.display_name = '%s / %s / %s' % (r.project_id.name, r.capture_date, r.trade)
+            r.display_name = '%s / %s / %s' % (r.project_id.name or self.env._('New log'), r.capture_date, dict(TRADES).get(r.trade, ''))
 
     @api.model_create_multi
     def create(self, vals_list):
