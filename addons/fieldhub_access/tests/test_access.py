@@ -20,6 +20,16 @@ class TestAccess(TransactionCase):
         self.grants = self.env['fieldhub.membership'].with_user(self.user)
         self.values = dict(project_id=self.p.id, role='engineer', package_ids=[Command.set([self.a.id])])
 
+    def test_private_tasks_stay_usable(self):
+        # A task with no project is a personal to-do; FieldHub rules must not touch it.
+        user = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Todo', 'login': 'todo-user',
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id])]})
+        task = self.env['project.task'].with_user(user).create({'name': 'Mine', 'user_ids': [(6, 0, user.ids)]})
+        task.write({'name': 'Still mine'})
+        self.assertEqual(task.name, 'Still mine')
+        task.unlink()
+
     def test_isolation(self):
         grant = self.grants.sudo().create(dict(self.values, user_id=self.user.id))
         self.assertEqual(self.grants._current().ids, [grant.id])
