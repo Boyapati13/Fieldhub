@@ -1,0 +1,25 @@
+.o_fh_dashboard {
+    $navy: #15294d;
+    $orange: #f47b1f;
+    overflow: auto; height: 100%; padding: 20px; background: #f3f5f9; color: $navy;
+    button { font: inherit; color: inherit; text-align: left; border: 0; }
+    button:focus-visible { outline: 3px solid $orange; outline-offset: 2px; }
+    h1 { font-size: 1.6rem; margin: 0; } h2 { font-size: 1rem; margin: 0 0 12px; }
+    .fh-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; p { margin: 0; color: #5b6478; } }
+    .fh-action { background: $navy; color: white; border-bottom: 3px solid $orange; border-radius: 8px; padding: 9px 14px; margin: 0 8px 4px 0; }
+    .fh-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .fh-card { background: white; border-radius: 12px; border-left: 4px solid $navy; padding: 14px 16px; box-shadow: 0 1px 3px rgba(21, 41, 77, .12); transition: box-shadow .15s;
+        strong { display: block; font-size: 2rem; line-height: 1.1; } span { color: #5b6478; }
+        &:hover { box-shadow: 0 6px 18px rgba(21, 41, 77, .18); }
+        &.fh-orange { border-left-color: $orange; } &.fh-red { border-left-color: #c03434; } }
+    .fh-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .fh-panel { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(21, 41, 77, .12); }
+    .fh-wide { grid-column: span 2; } .fh-full { grid-column: 1 / -1; }
+    .fh-row { display: block; width: 100%; background: none; padding: 8px 0; border-bottom: 1px solid #edf0f5; }
+    .fh-line { display: flex; justify-content: space-between; gap: 8px; }
+    .fh-muted, .fh-empty { display: block; color: #5b6478; font-size: .9em; }
+    .fh-delay { display: block; color: #c03434; font-size: .9em; }
+    .fh-track { display: block; height: 7px; border-radius: 4px; background: #e8ecf3; margin-top: 5px; overflow: hidden;
+        span { display: block; height: 100%; background: $orange; } }
+    @media (max-width: 900px) { padding: 12px; .fh-grid { grid-template-columns: 1fr; } .fh-wide { grid-column: auto; } }
+}

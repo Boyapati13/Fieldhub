@@ -21,7 +21,7 @@ if [[ ! -f "$state/server.conf" ]]; then
   printf '[options]\nadmin_passwd = %s\n' "$(python -c 'import secrets; print(secrets.token_hex(32))')" > "$state/server.conf"
 fi
 opts=(-c "$state/server.conf" -d fieldhub --db_host="$state" --data-dir="$state/data" --db-filter='^fieldhub$' --no-database-list --max-cron-threads=1)
-apps=fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance,project,sale_management,purchase,stock,hr,hr_timesheet,hr_holidays,hr_attendance,hr_expense,calendar,contacts,crm,fleet,maintenance,mrp,spreadsheet_dashboard
+apps=fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance,fieldhub_dashboard,project,sale_management,purchase,stock,hr,hr_timesheet,hr_holidays,hr_attendance,hr_expense,calendar,contacts,crm,fleet,maintenance,mrp,spreadsheet_dashboard
 if [[ ! -f "$state/suite-installed" ]]; then
   echo 'Preparing FieldHub. Installing all apps takes several minutes.'
   # -u brings modules from an earlier setup up to date; -i adds the rest.
@@ -61,6 +61,9 @@ if [[ "$(cat "$state/code-version" 2>/dev/null)" != "$version" ]]; then
   python odoo-bin "${opts[@]}" --no-http --stop-after-init \
     -u fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance \
     >"$state/update.log" 2>&1 || { tail -40 "$state/update.log"; exit 1; }
+  # A new module is not installed by an upgrade, so ask for it.
+  python odoo-bin "${opts[@]}" --no-http --stop-after-init -i fieldhub_dashboard \
+    >>"$state/update.log" 2>&1 || { tail -40 "$state/update.log"; exit 1; }
   echo "$version" >"$state/code-version"
 fi
 if ! curl -fsS http://127.0.0.1:8069/web/login >/dev/null 2>&1; then

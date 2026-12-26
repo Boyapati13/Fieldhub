@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="fieldhub_dashboard.Dashboard">
+        <div class="o_action o_fh_dashboard">
+            <t t-if="this.state.data">
+                <header class="fh-head">
+                    <div><h1>Dashboard</h1><p><t t-out="this.state.data.name"/></p></div>
+                    <nav>
+                        <button t-foreach="this.state.data.actions" t-as="a" t-key="a.action" type="button" class="fh-action" t-on-click="() => this.run(a.action)" t-out="a.label"/>
+                    </nav>
+                </header>
+                <div class="fh-cards">
+                    <button t-foreach="this.state.data.cards" t-as="c" t-key="c.key" type="button" t-attf-class="fh-card fh-#{c.tone}" t-att-data-key="c.key" t-on-click="() => this.open(c.model, c.label, c.domain)">
+                        <strong t-out="c.value"/><span t-out="c.label"/>
+                    </button>
+                </div>
+                <div class="fh-grid">
+                    <section class="fh-panel fh-wide">
+                        <h2>Project progress</h2>
+                        <p t-if="!this.state.data.projects.length" class="fh-empty">Upload a BOQ to a project to see its progress here.</p>
+                        <button t-foreach="this.state.data.projects" t-as="p" t-key="p.id" type="button" class="fh-row" t-on-click="() => this.record('project.project', p.id)">
+                            <span class="fh-line"><b t-out="p.name"/><span><t t-out="p.percent"/>% of <t t-out="this.money(p)"/></span></span>
+                            <span class="fh-muted" t-out="p.client"/>
+                            <span class="fh-track"><span t-attf-style="width: #{p.percent}%"/></span>
+                        </button>
+                    </section>
+                    <section class="fh-panel">
+                        <h2>Open site items</h2>
+                        <p t-if="!this.state.data.kinds.length" class="fh-empty">Nothing open.</p>
+                        <div t-foreach="this.state.data.kinds" t-as="k" t-key="k.kind" class="fh-row">
+                            <span class="fh-line"><span t-out="k.label"/><b t-out="k.count"/></span>
+                            <span class="fh-track"><span t-attf-style="width: #{k.width}%"/></span>
+                        </div>
+                    </section>
+                    <section class="fh-panel fh-full">
+                        <h2>Latest daily logs</h2>
+                        <p t-if="!this.state.data.logs.length" class="fh-empty">No daily logs yet.</p>
+                        <button t-foreach="this.state.data.logs" t-as="l" t-key="l.id" type="button" class="fh-row" t-on-click="() => this.record('mep.site.capture', l.id)">
+                            <span class="fh-line"><b t-out="l.project"/><span class="fh-muted"><t t-out="l.date"/> · <t t-out="l.workers"/> workers</span></span>
+                            <span t-att-class="l.delayed ? 'fh-delay' : 'fh-muted'" t-out="l.note"/>
+                        </button>
+                    </section>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -60,3 +60,11 @@
     .form-control:focus { border-color: #f47b1f; box-shadow: 0 0 0 .2rem rgba(244, 123, 31, .25); }
 }
 .fieldhub-backend .btn-primary { background-color: #15294d !important; border-color: #15294d !important; }
+
+// Menu bar entries sit flat on the navy bar.
+.fieldhub-backend .o_main_navbar {
+    .o_menu_sections > *, .o_menu_sections .o-dropdown, .o_menu_sections .o_nav_entry, .o_menu_systray > * > button {
+        background-color: transparent !important; border-color: transparent !important; color: white !important;
+    }
+    .o_menu_sections > *:hover, .o_menu_sections .o_nav_entry:hover { background-color: rgba(255, 255, 255, .12) !important; }
+}
