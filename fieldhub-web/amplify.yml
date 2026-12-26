@@ -8,6 +8,7 @@ applications:
             - npm ci
         build:
           commands:
+            - env | grep -e '^FIELDHUB_' >> .env.production || true
             - npm run build
       artifacts:
         baseDirectory: .next

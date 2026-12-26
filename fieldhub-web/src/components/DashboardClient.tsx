@@ -28,15 +28,19 @@ function currency(amount: number): string {
 }
 
 function statusClasses(state: string, overdue = false): string {
-  if (overdue) return "bg-rose-100 text-rose-800 border-rose-200";
+  if (overdue || state === "shortage") return "bg-rose-100 text-rose-800 border-rose-200";
   switch (state) {
     case "paid":
+    case "invoiced":
     case "certified":
     case "approved":
+    case "delivered":
     case "issued":
     case "answered":
       return "bg-emerald-100 text-emerald-800 border-emerald-200";
     case "submitted":
+    case "ordered":
+    case "stock_checked":
       return "bg-amber-100 text-amber-800 border-amber-200";
     default:
       return "bg-sky-100 text-sky-800 border-sky-200";
@@ -117,6 +121,30 @@ export function DashboardClient({ initial }: { initial: OverviewResponse }) {
   const siteKinds = useMemo(
     () => ["all", ...Array.from(new Set(siteItems.map((i) => i.kind)))],
     [siteItems]
+  );
+
+  const filteredClaims = useMemo(
+    () =>
+      claims.filter(
+        (claim) =>
+          !q ||
+          relationName(claim.project_id).toLowerCase().includes(q) ||
+          relationName(claim.partner_id).toLowerCase().includes(q) ||
+          claim.state.toLowerCase().includes(q)
+      ),
+    [claims, q]
+  );
+
+  const filteredMaterials = useMemo(
+    () =>
+      materials.filter(
+        (item) =>
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          relationName(item.project_id).toLowerCase().includes(q) ||
+          item.state.toLowerCase().includes(q)
+      ),
+    [materials, q]
   );
 
   const tabs: { id: Tab; label: string }[] = [
@@ -201,7 +229,7 @@ export function DashboardClient({ initial }: { initial: OverviewResponse }) {
           />
           <KpiCard
             icon={<FileSpreadsheet className="h-5 w-5 text-emerald-700" />}
-            label="Latest Claims Net"
+            label="Total Claims Net"
             value={currency(claims.reduce((s, c) => s + (c.net_payable || 0), 0))}
             hint={`${claims.length} progress claims`}
           />
@@ -389,7 +417,7 @@ export function DashboardClient({ initial }: { initial: OverviewResponse }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {claims.map((claim) => (
+                  {filteredClaims.map((claim) => (
                     <tr key={claim.id} className="hover:bg-slate-50">
                       <td className="px-5 py-3 font-medium text-slate-900">
                         {relationName(claim.project_id)}
@@ -417,6 +445,13 @@ export function DashboardClient({ initial }: { initial: OverviewResponse }) {
                       </td>
                     </tr>
                   ))}
+                  {!filteredClaims.length && (
+                    <tr>
+                      <td colSpan={6} className="px-5 py-8 text-center text-slate-500">
+                        No progress claims found.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -429,7 +464,7 @@ export function DashboardClient({ initial }: { initial: OverviewResponse }) {
               <h2 className="text-base font-semibold text-slate-900">Open Material Requests</h2>
             </div>
             <div className="divide-y divide-slate-100">
-              {materials.map((item) => (
+              {filteredMaterials.map((item) => (
                 <div
                   key={item.id}
                   className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
@@ -458,11 +493,19 @@ export function DashboardClient({ initial }: { initial: OverviewResponse }) {
                   </div>
                 </div>
               ))}
+              {!filteredMaterials.length && (
+                <p className="px-5 py-8 text-center text-sm text-slate-500">
+                  No open material requests found.
+                </p>
+              )}
             </div>
           </section>
         )}
 
-        <footer className="mt-8 text-center text-xs text-slate-400">
+        <footer
+          suppressHydrationWarning
+          className="mt-8 text-center text-xs text-slate-400"
+        >
           Last updated {new Date(payload.fetchedAt).toLocaleString()}
         </footer>
       </main>
