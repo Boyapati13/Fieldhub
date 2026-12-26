@@ -111,3 +111,35 @@ class Variation(models.Model):
                 'tax_ids': [Command.set(contract.order_line[:1].tax_ids.ids)]})]})
         return {'type': 'ir.actions.act_window', 'res_model': 'sale.order', 'res_id': order.id,
                 'view_mode': 'form', 'views': [(False, 'form')]}
+
+
+class Membership(models.Model):
+    _inherit = 'fieldhub.membership'
+
+    def _mep_sync_team(self, pairs=()):
+        """Keep the project's site team in step with employee access grants."""
+        pairs = set(pairs) | {(g.sudo().project_id.native_id.id, g.sudo().user_id.id) for g in self}
+        for project_id, user_id in pairs:
+            project = self.env['project.project'].sudo().browse(project_id)
+            user = self.env['res.users'].sudo().browse(user_id)
+            granted = self.env['fieldhub.membership'].sudo().search_count(
+                [('project_id.native_id', '=', project_id), ('user_id', '=', user_id), ('active', '=', True),
+                 ('role', 'in', ['employee', 'manager'])], limit=1)
+            if granted and not user.share:
+                project.mep_user_ids = [Command.link(user_id)]
+                user.group_ids = [Command.link(self.env.ref(x).id) for x in (
+                    'fieldhub_access.group_field_user', 'fieldhub_mep_field_finance.group_mep_field_user')]
+            elif not granted:
+                project.mep_user_ids = [Command.unlink(user_id)]
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        grants = super().create(vals_list)
+        grants._mep_sync_team()
+        return grants
+
+    def write(self, vals):
+        before = {(g.sudo().project_id.native_id.id, g.sudo().user_id.id) for g in self}
+        result = super().write(vals)
+        self._mep_sync_team(before)
+        return result

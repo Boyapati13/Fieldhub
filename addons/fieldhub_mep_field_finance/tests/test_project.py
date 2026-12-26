@@ -66,11 +66,29 @@ class TestProjectTools(TransactionCase):
         with self.assertRaises(AccessError):
             wizard.action_create()
 
-    def test_project_and_documents_are_on_the_fieldhub_menu(self):
-        menus = self.env['ir.ui.menu'].with_user(self.admin)._visible_menu_ids()
-        for name in ('menu_fieldhub_new_project', 'menu_fieldhub_documents'):
-            menu = self.env.ref('fieldhub_mep_field_finance.%s' % name)
-            self.assertIn(menu.id, menus)
-            self.assertEqual(menu.parent_id, self.env.ref('fieldhub_access.root'))
-        view = self.env['fieldhub.secure.project'].get_views([(False, 'list')])['views']['list']['arch']
-        self.assertIn('create="0"', view)
+    def test_one_application_and_one_setup(self):
+        app = self.env.ref('project.menu_main_pm')
+        for xmlid in ('fieldhub_access.root', 'fieldhub_site.menu_site', 'fieldhub_mep_field_finance.root',
+                      'fieldhub_mep_field_finance.menu_setup'):
+            self.assertEqual(self.env.ref(xmlid).parent_id, app, xmlid)
+        self.assertFalse(self.env.ref('fieldhub_mep_field_finance.menu_fieldhub_new_project', False))
+        worker = self.env['res.users'].with_context(no_reset_password=True).create(
+            {'name': 'Worker', 'login': 'one-setup', 'group_ids': [Command.set([self.env.ref('base.group_user').id])]})
+        values = {'name': 'Once', 'workspace_id': self.workspace.id, 'partner_id': self.client.id,
+                  'user_ids': [Command.set(worker.ids)]}
+        limited = self.env['mep.project.setup'].with_user(self.admin).create(dict(values, name='Invite only'))
+        limited.action_create()
+        self.assertFalse(self.env['fieldhub.membership'].search([('user_id', '=', worker.id)]),
+                         'A company administrator cannot grant access directly')
+        master = self.env['res.users'].with_context(no_reset_password=True).create(
+            {'name': 'Platform', 'login': 'platform', 'group_ids': [Command.set(
+                [self.env.ref('fieldhub_access.group_master').id])]})
+        wizard = self.env['mep.project.setup'].with_user(master).create(values)
+        project = self.env['project.project'].browse(wizard.action_create()['res_id'])
+        grant = self.env['fieldhub.membership'].search([('user_id', '=', worker.id)])
+        self.assertEqual((len(grant.package_ids), project.mep_user_ids), (3, worker))
+        self.assertIn(app.id, self.env['ir.ui.menu'].with_user(worker)._visible_menu_ids())
+        self.assertTrue(self.env['fieldhub.site.record'].with_user(worker).create(
+            {'name': 'RFI', 'package_id': grant.package_ids[0].id}))
+        grant.with_user(master).active = False
+        self.assertFalse(project.mep_user_ids)

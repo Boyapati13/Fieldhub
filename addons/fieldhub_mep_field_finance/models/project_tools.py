@@ -62,7 +62,12 @@ class Setup(models.TransientModel):
         native.message_subscribe(partner_ids=user.partner_id.ids)
         secure = self.env['fieldhub.secure.project'].create(
             {'name': self.name, 'workspace_id': workspace.id, 'native_id': native.id})
-        self.env['fieldhub.work.package'].create([{'name': n, 'project_id': secure.id} for n in names])
+        packages = self.env['fieldhub.work.package'].create([{'name': n, 'project_id': secure.id} for n in names])
+        # Each site team member gets the grant too, so nobody is set up twice.
+        # Only those allowed to grant access directly; company admins still invite.
+        if self.env['fieldhub.membership'].has_access('create'):
+            self.env['fieldhub.membership'].create([{'project_id': secure.id, 'user_id': u.id, 'role': 'employee',
+                                                 'package_ids': [Command.set(packages.ids)]} for u in self.user_ids])
         return {'type': 'ir.actions.act_window', 'res_model': 'project.project', 'res_id': native.id,
                 'view_mode': 'form', 'views': [(False, 'form')]}
 

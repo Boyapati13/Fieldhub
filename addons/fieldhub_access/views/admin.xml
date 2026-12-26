@@ -173,4 +173,5 @@
     <field name="target">self</field>
   </record>
   <menuitem id="dashboard_menu" parent="root" action="dashboard" sequence="10"/>
+<record id="project.menu_main_pm" model="ir.ui.menu"><field name="group_ids" eval="[(4, ref('fieldhub_access.group_field_user')), (4, ref('fieldhub_access.group_company_admin')), (4, ref('fieldhub_access.group_master'))]"/></record><record id="root" model="ir.ui.menu"><field name="parent_id" ref="project.menu_main_pm"/><field name="sequence" eval="60"/><field name="name">Companies and access</field></record><record id="dashboard_menu" model="ir.ui.menu"><field name="parent_id" ref="project.menu_main_pm"/><field name="sequence" eval="4"/></record>
 </odoo>

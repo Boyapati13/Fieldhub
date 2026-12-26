@@ -31,11 +31,10 @@
         <field name="view_mode">calendar,list,form</field>
         <field name="domain">[('res_model', '=', 'project.task')]</field>
     </record>
-    <menuitem id="services" parent="project.menu_main_pm" name="Services" sequence="3" groups="project.group_project_user"/>
+    <menuitem id="services" parent="project.menu_main_pm" name="Services" sequence="3" groups="project.group_project_user,fieldhub_access.group_company_admin,fieldhub_access.group_master"/>
     <menuitem id="svc_tickets" parent="services" name="Helpdesk tickets" action="ticket_queue" sequence="1"/>
     <menuitem id="svc_jobs" parent="services" action="service_jobs" sequence="2"/>
     <menuitem id="svc_appointments" parent="services" action="appointments" sequence="3"/>
     <menuitem id="svc_timesheets" parent="services" name="Timesheets" action="hr_timesheet.act_hr_timesheet_line" sequence="4" groups="hr_timesheet.group_hr_timesheet_user"/>
-    <menuitem id="svc_shifts" parent="services" name="Shift planning" action="schedule" sequence="5" groups="fieldhub_access.group_company_admin,fieldhub_access.group_master"/>
-    <menuitem id="svc_timeline" parent="services" name="Planning timeline" action="action_timeline" sequence="6" groups="fieldhub_access.group_company_admin"/>
+    <record id="planning" model="ir.ui.menu"><field name="parent_id" ref="services"/><field name="sequence" eval="5"/></record>
 </odoo>

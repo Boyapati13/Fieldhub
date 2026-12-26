@@ -141,7 +141,6 @@
     <field name="domain">[('fh_ticket','=',True)]</field>
     <field name="context">{'default_fh_ticket':True,'group_by':'fh_ticket_state'}</field>
   </record>
-  <menuitem id="tickets" parent="planning" action="ticket_queue" sequence="5" groups="project.group_project_user"/>
   <record id="task_features" model="res.groups">
     <field name="name">FieldHub project scheduling tools</field>
     <field name="implied_ids" eval="[(4,ref('project.group_project_task_dependencies')),(4,ref('project.group_project_recurring_tasks')),(4,ref('project.group_project_milestone'))]"/>
