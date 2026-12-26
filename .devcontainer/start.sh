@@ -51,6 +51,18 @@ env.cr.commit()
 PY
   touch "$state/initialized" "$state/suite-installed"
 fi
+# Apply new FieldHub code to the database whenever it has changed.
+version=$(find addons/fieldhub_* -type f ! -path '*__pycache__*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+if [[ "$(cat "$state/code-version" 2>/dev/null)" != "$version" ]]; then
+  echo 'Updating FieldHub to the latest code. This takes a few minutes.'
+  # The running server still holds the old code, so stop it first.
+  pkill -f 'odoo-bin.*--http-port=8069' || true
+  for i in {1..60}; do pgrep -f 'odoo-bin.*--http-port=8069' >/dev/null || break; sleep 1; done
+  python odoo-bin "${opts[@]}" --no-http --stop-after-init \
+    -u fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance \
+    >"$state/update.log" 2>&1 || { tail -40 "$state/update.log"; exit 1; }
+  echo "$version" >"$state/code-version"
+fi
 if ! curl -fsS http://127.0.0.1:8069/web/login >/dev/null 2>&1; then
   nohup python odoo-bin "${opts[@]}" --http-interface=127.0.0.1 --http-port=8069 >"$state/server.log" 2>&1 </dev/null 9>&- &
   pid=$!
