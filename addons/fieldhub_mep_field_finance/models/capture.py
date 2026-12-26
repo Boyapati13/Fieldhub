@@ -31,7 +31,7 @@ class Stage(models.Model):
 
 class Capture(models.Model):
     _name = 'mep.site.capture'
-    _description = 'Site capture'
+    _description = 'Daily log'
     _order = 'capture_date desc, id desc'
 
     project_id = fields.Many2one('project.project', required=True)
@@ -49,9 +49,17 @@ class Capture(models.Model):
     sync_attempts = fields.Integer(readonly=True, copy=False)
     last_sync_error = fields.Text(readonly=True, copy=False)
     note = fields.Text()
+    weather = fields.Char()
+    delays = fields.Text('Delays and incidents')
+    workers = fields.Integer('Workers on site', compute='_workers', store=True)
     photo_ids = fields.Many2many('ir.attachment', string='Site photos', readonly=True, copy=False)
     analytic_line_ids = fields.Many2many('account.analytic.line', readonly=True, copy=False)
     _uuid = models.Constraint('UNIQUE(client_uuid)', 'This capture was already received.')
+
+    @api.depends('labour_lines.headcount')
+    def _workers(self):
+        for r in self:
+            r.workers = sum(r.labour_lines.mapped('headcount'))
 
     @api.depends('project_id', 'capture_date', 'trade')
     def _compute_display_name(self):
@@ -92,8 +100,9 @@ class Capture(models.Model):
     def _post(self):
         rec = self.sudo()
         project = rec.project_id
-        if not (rec.labour_lines or rec.material_lines or rec.progress_lines):
-            raise ValidationError(self.env._('Add at least one line.'))
+        if not (rec.labour_lines or rec.material_lines or rec.progress_lines
+                or any((rec[f] or '').strip() for f in ('note', 'weather', 'delays'))):
+            raise ValidationError(self.env._('Record work, materials, progress or a note.'))
         if not project.account_id:
             project._create_analytic_account()
         base = {'account_id': project.account_id.id, 'date': rec.capture_date, 'mep_capture_id': rec.id,
@@ -164,7 +173,7 @@ class Capture(models.Model):
                     else:
                         if not rec:
                             vals = {k: data[k] for k in ('client_uuid', 'project_id', 'phase_id',
-                                                         'capture_date', 'trade', 'note') if k in data}
+                                                         'capture_date', 'trade', 'note', 'weather', 'delays') if k in data}
                             for f in ('labour_lines', 'material_lines', 'progress_lines'):
                                 vals[f] = [Command.create(line) for line in data.get(f, [])]
                             rec = self.create(vals)
@@ -286,10 +295,29 @@ class Timesheet(models.Model):
 class SiteDiary(models.Model):
     _inherit = 'fieldhub.site.record'
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        default = self.env.context.get('default_kind')
+        if any(v.get('kind', default) == 'diary' for v in vals_list):
+            raise UserError(self.env._('The site diary is now part of the Daily log.'))
+        return super().create(vals_list)
+
     def action_issue(self):
+        # Diaries started before the merge can still be finished.
         for r in self.filtered(lambda x: x.kind == 'diary' and x.state == 'draft' and not x.manpower):
-            labour = self.env['mep.capture.labour'].sudo().search([
-                ('capture_id.project_id', '=', r.sudo().project_id.native_id.id),
-                ('capture_id.capture_date', '=', r.diary_date), ('capture_id.state', '=', 'posted')])
-            r.manpower = sum(labour.mapped('headcount'))
+            logs = self.env['mep.site.capture'].sudo().search([
+                ('project_id', '=', r.sudo().project_id.native_id.id),
+                ('capture_date', '=', r.diary_date), ('state', '=', 'posted')])
+            r.manpower = sum(logs.mapped('workers'))
         return super().action_issue()
+
+
+class SecureProject(models.Model):
+    _inherit = 'fieldhub.secure.project'
+
+    def _handover_sheets(self):
+        logs = self.env['mep.site.capture'].sudo().search(
+            [('project_id', '=', self.sudo().native_id.id), ('state', '=', 'posted')], order='capture_date, id')
+        return super()._handover_sheets() + [(
+            'daily-log.csv', ['Date', 'Trade', 'Workers', 'Weather', 'Work done', 'Delays and incidents'],
+            [[l.capture_date, l.trade, l.workers, l.weather or '', l.note or '', l.delays or ''] for l in logs])]

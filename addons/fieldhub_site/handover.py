@@ -5,7 +5,7 @@ import zipfile
 
 from werkzeug.exceptions import Forbidden
 
-from odoo import http
+from odoo import http, models
 from odoo.http import request
 from odoo.http.stream import content_disposition
 
@@ -39,6 +39,8 @@ class Handover(http.Controller):
                    for r in records if r.kind == 'inspection' for c in r.check_ids])
             sheet('drawings.csv', ['Number', 'Title', 'Revision', 'File'],
                   [[d.number, d.title, d.revision, 'yes' if d.attachment else 'MISSING'] for d in drawings])
+            for name, header, rows in project._handover_sheets():
+                sheet(name, header, rows)
             for drawing in drawings.filtered('attachment'):
                 name = '%s-%s-%s-%s' % (drawing.id, drawing.number, drawing.revision,
                                         drawing.attachment_name or 'file')
@@ -46,3 +48,11 @@ class Handover(http.Controller):
         return request.make_response(out.getvalue(), [
             ('Content-Type', 'application/zip'),
             ('Content-Disposition', content_disposition('handover-%s.zip' % project.id))])
+
+
+class SecureProject(models.Model):
+    _inherit = 'fieldhub.secure.project'
+
+    def _handover_sheets(self):
+        """Extra (file name, header, rows) from other modules."""
+        return []

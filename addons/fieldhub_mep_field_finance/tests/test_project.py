@@ -92,3 +92,14 @@ class TestProjectTools(TransactionCase):
             {'name': 'RFI', 'package_id': grant.package_ids[0].id}))
         grant.with_user(master).active = False
         self.assertFalse(project.mep_user_ids)
+
+    def test_daily_log_replaces_diary(self):
+        log = self.env['mep.site.capture'].create({'project_id': self.project.id, 'weather': 'Rain',
+                                                   'delays': 'Crane stopped'})
+        log.action_submit()
+        self.assertEqual((log.state, log.workers), ('posted', 0))
+        with self.assertRaises(UserError):
+            self.env['mep.site.capture'].create({'project_id': self.project.id}).action_submit()
+        self.assertFalse(self.env.ref('fieldhub_site.menu_diary').active)
+        sheets = {name: rows for name, header, rows in self.secure._handover_sheets()}
+        self.assertEqual(sheets['daily-log.csv'][0][5], 'Crane stopped')

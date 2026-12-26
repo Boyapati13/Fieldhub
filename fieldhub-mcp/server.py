@@ -58,7 +58,7 @@ def list_projects(name: str = '', limit: int = 50) -> list[dict]:
 
 @mcp.tool()
 def open_site_items(kind: str = '', overdue_only: bool = False, project_id: int = 0, limit: int = 50) -> list[dict]:
-    """Open register entries. kind: rfi, submittal, snag, variation, inspection, permit, diary or empty for all.
+    """Open register entries. kind: rfi, submittal, snag, variation, inspection, permit or empty for all.
     project_id is the id returned by list_projects."""
     domain = [('state', 'in', ['open', 'answered'])]
     if kind:

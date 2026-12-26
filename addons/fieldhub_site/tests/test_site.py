@@ -1,4 +1,4 @@
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -33,6 +33,10 @@ class TestSite(TransactionCase):
 
     def test_diary(self):
         vals = dict(self.values, kind='diary', diary_date='2026-12-22')
+        if 'mep.site.capture' in self.env:
+            with self.assertRaises(UserError):
+                self.model.create(dict(vals))
+            return
         diary = self.model.create(dict(vals))
         diary.action_issue()
         diary.action_close()
