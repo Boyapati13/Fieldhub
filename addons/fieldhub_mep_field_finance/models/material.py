@@ -188,6 +188,16 @@ class Request(models.Model):
                            for l in lines]} for vendor, lines in by_vendor.items()])
         super(Request, request).write({'purchase_order_ids': [Command.set(orders.ids)]})
 
+    def _link_alternative_quotes(self, original, quotes):
+        # The buyer can read requests but only this workflow may edit PO links.
+        self._lock(('shortage',), PURCHASING)
+        if original not in self.sudo().purchase_order_ids or any(
+                po.company_id != original.company_id for po in quotes):
+            raise UserError(self.env._('The quote does not match the material request.'))
+        super(Request, self.sudo()).write({
+            'purchase_order_ids': [Command.link(po.id) for po in quotes],
+        })
+
     def action_deliver(self):
         """Send what is available now; call again for the remainder."""
         self._lock(('stock_checked', 'shortage', 'ordered', 'delivered'), WAREHOUSE)
@@ -449,6 +459,27 @@ class MoveLine(models.Model):
                 l.picking_id.sudo().mep_signed_pdf for l in self):
             raise UserError(self.env._('A signed delivery note cannot be changed.'))
         return super().write(vals)
+
+
+class AlternativeQuote(models.TransientModel):
+    _inherit = 'purchase.alternative.create'
+
+    def action_create_alternative(self):
+        self.ensure_one()
+        original = self.origin_po_id
+        if not original:
+            return super().action_create_alternative()
+        original.check_access('read')
+        requests = self.env['mep.material.request'].search([
+            ('purchase_order_ids', 'in', original.ids), ('state', '=', 'shortage')])
+        if not requests:
+            return super().action_create_alternative()
+        before = original.purchase_group_id.order_ids
+        action = super().action_create_alternative()
+        created = original.purchase_group_id.order_ids - before - original
+        for request in requests:
+            request._link_alternative_quotes(original, created)
+        return action
 
 
 class Order(models.Model):

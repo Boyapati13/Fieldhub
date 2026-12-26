@@ -7,6 +7,11 @@ export PATH="/usr/lib/postgresql/16/bin:$state/venv/bin:$PATH"
 export PGHOST="$state" PGDATA="$state/db"
 exec 9>"$state/lock"
 flock -n 9 || exit 0
+# Validate selections before touching the database. Existing installations also
+# need the optional PDF parser, since setup.sh runs only on container creation.
+selected=$(python .devcontainer/fieldhub_apps.py --file "$state/optional-apps" --extra "${FIELDHUB_APPS:-}")
+python -c 'from pdfminer.high_level import extract_text' 2>/dev/null ||
+  python -m pip install -r .devcontainer/fieldhub-requirements.txt
 if [[ ! -s "$PGDATA/PG_VERSION" ]]; then
   initdb -D "$PGDATA" --encoding=UTF8 --locale=C.UTF-8 --auth-local=peer --auth-host=reject >/dev/null
 fi
@@ -15,7 +20,7 @@ if ! pg_ctl status >/dev/null; then
 fi
 if ! psql -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname='fieldhub'" | grep -qx 1; then
   createdb fieldhub
-  rm -f "$state/initialized" "$state/planning-installed"
+  rm -f "$state/suite-installed" "$state/code-version" "$state/initialized" "$state/planning-installed"
 fi
 if [[ ! -f "$state/server.conf" ]]; then
   printf '[options]\nadmin_passwd = %s\n' "$(python -c 'import secrets; print(secrets.token_hex(32))')" > "$state/server.conf"
@@ -27,7 +32,7 @@ if [[ ! -f "$state/suite-installed" ]]; then
   # -u brings modules from an earlier setup up to date; -i adds the rest.
   update=(); [[ -f "$state/initialized" ]] && update=(-u fieldhub_access,fieldhub_planning)
   python odoo-bin "${opts[@]}" --no-http --stop-after-init --without-demo=True \
-    -i "$apps" "${update[@]}" >"$state/install.log" 2>&1 || { tail -40 "$state/install.log"; exit 1; }
+    -i "$apps,$selected" "${update[@]}" >"$state/install.log" 2>&1 || { tail -40 "$state/install.log"; exit 1; }
   python odoo-bin shell "${opts[@]}" --no-http <<'PY'
 from pathlib import Path
 import secrets
@@ -51,16 +56,37 @@ env.cr.commit()
 PY
   touch "$state/initialized" "$state/suite-installed"
 fi
+# Module names come exclusively from the allowlist. Check actual DB state,
+# including after a restore where the filesystem markers can be stale.
+missing_apps() {
+  psql -X -v ON_ERROR_STOP=1 -d fieldhub -Atc "
+    SELECT string_agg(wanted.name, ',' ORDER BY wanted.name)
+    FROM unnest(string_to_array('$selected', ',')) AS wanted(name)
+    WHERE NOT EXISTS (SELECT 1 FROM ir_module_module m
+                      WHERE m.name = wanted.name AND m.state = 'installed')"
+}
+missing=$(missing_apps)
 # Apply new FieldHub code to the database whenever it has changed.
 version=$(find addons/fieldhub_* -type f ! -path '*__pycache__*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-if [[ "$(cat "$state/code-version" 2>/dev/null)" != "$version" ]]; then
+if [[ -n "$missing" || "$(cat "$state/code-version" 2>/dev/null)" != "$version" ]]; then
   echo 'Updating FieldHub to the latest code. This takes a few minutes.'
   # The running server still holds the old code, so stop it first.
   pkill -f 'odoo-bin.*--http-port=8069' || true
   for i in {1..60}; do pgrep -f 'odoo-bin.*--http-port=8069' >/dev/null || break; sleep 1; done
-  python odoo-bin "${opts[@]}" --no-http --stop-after-init \
+  if pgrep -f 'odoo-bin.*--http-port=8069' >/dev/null; then
+    echo 'FieldHub server still running. Aborting upgrade.' >&2
+    exit 1
+  fi
+  install=()
+  if [[ -n "$missing" ]]; then install=(-i "$missing" --without-demo=True); fi
+  python odoo-bin "${opts[@]}" --no-http --stop-after-init "${install[@]}" \
     -u fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance \
     >"$state/update.log" 2>&1 || { tail -40 "$state/update.log"; exit 1; }
+  remaining=$(missing_apps)
+  if [[ -n "$remaining" ]]; then
+    echo "Missing FieldHub apps after upgrade: $remaining" >&2
+    exit 1
+  fi
   echo "$version" >"$state/code-version"
 fi
 if ! curl -fsS http://127.0.0.1:8069/web/login >/dev/null 2>&1; then

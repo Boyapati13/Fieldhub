@@ -1,7 +1,7 @@
 name: FieldHub Codespaces startup
 on:
   push:
-    branches: [fieldhub-codespaces]
+    branches: [fieldhub-codespaces, fieldhub-phase1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,8 @@ jobs:
       - run: |
           bash .devcontainer/start.sh
           bash .devcontainer/start.sh
+          FIELDHUB_APPS=stock_fleet bash .devcontainer/start.sh
+          PGHOST="$HOME/.fieldhub" psql -d fieldhub -Atc "select state from ir_module_module where name='stock_fleet'" | grep -qx installed
           python3 - <<'PY'
           import json, pathlib, urllib.request
           url = 'http://127.0.0.1:8069/web/session/authenticate'

@@ -117,6 +117,30 @@ class TestMaterialChain(TransactionCase, Chain):
         request.with_user(self.keeper).action_deliver()
         return request.sudo().picking_ids.sorted('id')[-1]
 
+    def test_alternative_quote_tracks_shortage(self):
+        request = self.request(qty=15)
+        keeper = request.with_user(self.keeper)
+        keeper.action_check_stock()
+        keeper.action_create_po()
+        original = request.sudo().purchase_order_ids
+        vendors = self.env['res.partner'].create([{'name': 'Valve A'}, {'name': 'Valve B'}])
+        self.env['purchase.alternative.create'].with_user(self.buyer).create({
+            'origin_po_id': original.id,
+            'partner_ids': [(6, 0, vendors.ids)],
+        }).action_create_alternative()
+        alternatives = request.sudo().purchase_order_ids - original
+        self.assertEqual(set(alternatives.partner_id.ids), set(vendors.ids))
+        self.assertEqual(request.state, 'shortage')
+        winner = alternatives[0].with_user(self.buyer)
+        prompt = winner.button_confirm()
+        self.assertEqual(prompt['res_model'], 'purchase.alternative.warning')
+        self.assertEqual(request.state, 'shortage')
+        self.env[prompt['res_model']].with_user(self.buyer).with_context(
+            **prompt['context']).create({}).action_cancel_alternatives()
+        self.assertEqual(winner.state, 'purchase')
+        self.assertEqual(original.state, 'cancel')
+        self.assertEqual(request.state, 'ordered')
+
     def test_shortage_purchase_then_deliver(self):
         request = self.request(qty=15)
         keeper = request.with_user(self.keeper)
