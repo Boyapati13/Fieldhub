@@ -1,0 +1,10 @@
+.git
+.github
+.devcontainer
+.fieldhub
+__pycache__
+*.pyc
+*.pyo
+deploy/aws/backups
+deploy/aws/.env
+.env

@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fieldhub}
+      POSTGRES_USER: ${POSTGRES_USER:-fieldhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fieldhub} -d ${POSTGRES_DB:-fieldhub}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  fieldhub:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-fieldhub}
+      POSTGRES_USER: ${POSTGRES_USER:-fieldhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ODOO_ADMIN_PASSWD: ${ODOO_ADMIN_PASSWD:?Set ODOO_ADMIN_PASSWD in .env}
+      FIELDHUB_ADMIN_PASSWORD: ${FIELDHUB_ADMIN_PASSWORD:-}
+    volumes:
+      - fieldhub_data:/var/lib/fieldhub
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - fieldhub
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      FIELDHUB_DOMAIN: ${FIELDHUB_DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  fieldhub_data:
+  caddy_data:
+  caddy_config:

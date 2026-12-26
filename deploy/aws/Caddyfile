@@ -1,0 +1,9 @@
+{$FIELDHUB_DOMAIN:80} {
+	encode gzip zstd
+
+	request_body {
+		max_size 100MB
+	}
+
+	reverse_proxy fieldhub:8069
+}
