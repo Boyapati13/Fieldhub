@@ -10,5 +10,10 @@
         'repair', 'product_expiry', 'purchase_product_matrix', 'cloud_storage',
     ],
     'post_init_hook': 'post_init_hook',
-    'data': ['views.xml'],
+    'data': ['views.xml', 'desk.xml'],
+    'assets': {'web.assets_backend': [
+        'fieldhub_operations/static/src/desk.js',
+        'fieldhub_operations/static/src/desk.xml',
+        'fieldhub_operations/static/src/desk.scss',
+    ]},
 }

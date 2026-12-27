@@ -1,0 +1,8 @@
+<odoo>
+    <record id="daily_workspace" model="ir.actions.client">
+        <field name="name">Workspace</field>
+        <field name="tag">fieldhub.workspace</field>
+        <field name="path">workspace</field>
+    </record>
+    <menuitem id="workspace_home" name="Workspace" action="daily_workspace" sequence="-50" groups="base.group_user"/>
+</odoo>

@@ -168,6 +168,12 @@ class TestPages(HttpCase):
     def test_browser_backend(self):
         self.browser_js('/hub', """
             (async () => {
+            if (document.querySelector('.fh-desk')) {
+                for (let i=0; i<100 && !document.querySelector('.fh-desk-search'); i++) {
+                    await new Promise(resolve => setTimeout(resolve,100));
+                }
+                if (!document.querySelector('.fh-desk-search')) throw Error('Workspace unavailable');
+            }
             const navbar = document.querySelector('.o_main_navbar');
             if (!document.body.classList.contains('fieldhub-backend') ||
                 getComputedStyle(navbar).backgroundColor !== 'rgb(21, 41, 77)') {

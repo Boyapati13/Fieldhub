@@ -1,4 +1,4 @@
-from . import operations
+from . import operations, desk
 
 
 def post_init_hook(env):

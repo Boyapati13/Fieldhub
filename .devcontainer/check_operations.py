@@ -19,5 +19,20 @@ file = env['ir.attachment'].create({'name': 'Pump manual', 'res_model': 'project
                                     'res_id': task.id, 'raw': b'pump'})
 assert file in env['ir.attachment'].search(project.action_fh_files()['domain'])
 assert file not in env['ir.attachment'].search(other.action_fh_files()['domain'])
+desk = env['fieldhub.desk']
+snapshot = desk.overview()
+assert snapshot['uid'] == env.uid and snapshot['cards']
+assert any(card['area'] == 'Finance' for card in snapshot['cards'])
+assert any(row['id'] == project.id and row['model'] == 'project.project'
+           for row in desk.find('MEP integration check'))
+for card in snapshot['cards']:
+    env[card['model']].with_context(**card['context']).search(card['domain'], limit=1)
+from odoo.exceptions import AccessError
+try:
+    desk.with_user(env.ref('base.public_user')).overview()
+except AccessError:
+    pass
+else:
+    raise AssertionError('Public workspace access')
 env.cr.rollback()
 print('FieldHub operations checks passed')

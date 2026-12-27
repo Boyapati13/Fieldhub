@@ -1,0 +1,137 @@
+<templates xml:space="preserve">
+<t t-name="fieldhub_operations.Desk">
+  <div class="o_action fh-desk" t-att-class="{'fh-night': this.s.night}">
+    <main>
+      <div t-if="this.s.error" class="fd-panel fd-empty" role="alert">
+        <h2>Workspace unavailable</h2>
+        <p>Check your connection and active companies, then try again.</p>
+        <button class="fd-main" t-on-click="() => this.load()">Reload workspace</button>
+      </div>
+      <div t-if="this.s.busy" role="status" class="fd-progress">
+        <i class="fa fa-circle-o-notch fa-spin"/> <t t-out="this.s.slow ? 'Still loading. Check your connection if this continues.' : 'Updating workspace…'"/>
+      </div>
+      <t t-if="this.s.data">
+        <t t-set="data" t-value="this.s.data"/>
+        <div class="fd-top">
+          <div>
+            <div class="fd-kicker"><t t-out="this.subtitle"/> · <t t-out="data.name"/></div>
+            <h1>Workspace</h1>
+          </div>
+          <div class="fd-find">
+            <i class="fa fa-search"/>
+            <input class="fh-desk-search" type="search" aria-label="Search business records" placeholder="Search customers, orders, tasks…" t-att-value="this.s.query" t-on-input="this.search" t-on-keydown="this.keydown"/>
+            <kbd>Alt K</kbd>
+            <div t-if="this.s.query.trim().length >= 2" class="fd-float fh-results">
+              <p t-if="this.s.loading" role="status">Searching…</p>
+              <p t-elif="this.s.searchError" role="alert">Search unavailable. Try again or open the app.</p>
+              <p t-elif="!this.s.matches.length">No accessible matches. Try a name or reference.</p>
+              <button t-foreach="this.s.matches" t-as="hit" t-key="hit.model + hit.id" t-att-class="{'fd-on': hit_index === this.s.active}" t-on-click="() => this.record(hit)">
+                <span t-out="hit.name"/><small t-out="hit.label"/>
+              </button>
+              <button t-on-click="this.resetSearch">Close search</button>
+            </div>
+          </div>
+          <div class="fd-create" t-if="this.creates.length">
+            <button class="fd-main" t-on-click="() => this.s.menu = !this.s.menu" t-att-aria-expanded="this.s.menu"><i class="fa fa-plus"/> Create</button>
+            <div class="fd-float" t-if="this.s.menu">
+              <button t-foreach="this.creates" t-as="tgt" t-key="tgt.label" t-on-click="() => this.create(tgt)" t-out="tgt.label"/>
+            </div>
+          </div>
+          <button class="fd-icon" aria-label="Switch workspace theme" title="Switch workspace theme" t-on-click="this.theme"><i t-att-class="this.s.night ? 'fa fa-sun-o' : 'fa fa-moon-o'"/></button>
+        </div>
+        <div class="fd-controls">
+          <select aria-label="Company or branch" t-on-change="(ev) => this.change('company', ev)">
+            <option t-foreach="data.companies" t-as="co" t-key="co.id" t-att-value="co.id" t-att-selected="data.company === co.id" t-out="co.name"/>
+          </select>
+          <select aria-label="Responsible person where applicable" t-on-change="(ev) => this.change('owner', ev)">
+            <option value="0">All accessible owners</option>
+            <option t-foreach="data.users" t-as="u" t-key="u.id" t-att-value="u.id" t-att-selected="data.owner === u.id" t-out="u.id === data.uid ? 'My work' : u.name"/>
+          </select>
+          <select t-if="data.teams.length" aria-label="Sales team" t-on-change="(ev) => this.change('team', ev)">
+            <option value="0">All sales teams</option>
+            <option t-foreach="data.teams" t-as="team" t-key="team.id" t-att-value="team.id" t-att-selected="data.team === team.id" t-out="team.name"/>
+          </select>
+          <select aria-label="Performance period" t-on-change="(ev) => this.change('days', ev)">
+            <option t-foreach="[7,30,90,365]" t-as="days" t-key="days" t-att-value="days" t-att-selected="this.s.options.days === days">Last <t t-out="days"/> days</option>
+          </select>
+          <button t-on-click="this.saveView"><i class="fa fa-bookmark-o"/> Save view</button>
+          <button class="fd-refresh" t-att-disabled="this.s.busy" t-on-click="() => this.load()"><i class="fa fa-refresh"/> Updated <t t-out="this.s.updated"/></button>
+        </div>
+        <div t-if="this.s.saved.length" class="fd-controls">
+          <div t-foreach="this.s.saved" t-as="view" t-key="view.name"><button t-on-click="() => this.applyView(view)" t-out="view.name"/><button t-att-aria-label="'Remove ' + view.name" t-on-click="() => this.forget(view)">×</button></div>
+        </div>
+        <nav class="fd-tabs" aria-label="Work areas">
+          <button t-foreach="this.tabs" t-as="tab" t-key="tab" t-att-aria-pressed="this.s.tab === tab" t-att-class="{'fd-on':this.s.tab === tab}" t-on-click="() => this.select(tab)" t-out="tab"/>
+        </nav>
+        <div class="fd-layout">
+          <section>
+            <div class="fd-between">
+              <h2 t-out="this.s.tab === 'Today' ? 'Needs attention' : this.s.tab"/>
+              <small t-if="this.s.tab === 'Performance'">Compared with the preceding <t t-out="this.s.options.days"/> days</small>
+            </div>
+            <p class="fd-muted" t-if="this.s.tab !== 'Performance'">Open work stays visible across periods. Dates filter performance only.</p>
+            <div t-if="!this.cards.length" class="fd-panel fd-empty">
+              <i class="fa fa-check-circle-o"/>
+              <h3 t-out="this.s.tab === 'Pinned' ? 'Pin a queue for quick access' : 'No items in this view'"/>
+              <p>Browse a work area or adjust your filters.</p>
+            </div>
+            <div class="fd-metrics">
+              <article t-foreach="this.cards" t-as="card" t-key="card.title" class="fd-panel fd-card" t-att-class="{'fd-chosen': this.selected.title === card.title}">
+                <button class="fd-metric" t-on-click="() => this.s.selected = card.title" t-att-aria-pressed="this.selected.title === card.title">
+                  <small t-out="card.area"/>
+                  <strong t-out="this.format(card,card.count)"/>
+                  <span t-out="card.title"/>
+                  <small t-if="card.dated">Previous <t t-out="this.format(card,card.previous)"/></small>
+                  <small t-elif="card.count and card.level === 'risk'" class="fd-risk"><i class="fa fa-exclamation-circle"/> Needs review</small>
+                  <small t-elif="card.count and card.level === 'approval'">Awaiting decision</small>
+                  <small t-else="" t-out="card.count ? card.step : 'Clear'"/>
+                </button>
+                <button class="fd-pin" t-att-aria-label="'Pin ' + card.title" t-att-aria-pressed="this.s.pins.includes(card.title)" t-on-click="() => this.pin(card)">
+                  <i t-att-class="this.s.pins.includes(card.title) ? 'fa fa-star' : 'fa fa-star-o'"/>
+                </button>
+              </article>
+            </div>
+            <p class="fd-muted" t-if="data.restricted.length">Some queues are unavailable with your current permissions.</p>
+          </section>
+          <aside>
+            <t t-set="item" t-value="this.selected"/>
+            <section t-if="item" class="fd-panel fd-detail">
+              <div class="fd-kicker" t-out="item.area"/>
+              <h2 t-out="item.title"/>
+              <p t-out="item.why"/>
+              <p t-if="this.flow" class="fd-flow" t-out="this.flow"/>
+              <button class="fd-record" t-foreach="item.records" t-as="r" t-key="r.id" t-on-click="() => this.record({model:item.model,id:r.id,name:r.name})">
+                <span t-out="r.name"/><small t-out="r.detail"/><i class="fa fa-angle-right"/>
+              </button>
+              <div class="fd-controls">
+                <button class="fd-main" t-on-click="() => this.list(item)"><t t-out="item.step"/> <i class="fa fa-arrow-right"/></button>
+                <button t-if="item.dated" t-on-click="() => this.list(item,true)"><i class="fa fa-bar-chart"/> Analyze</button>
+              </div>
+            </section>
+            <section class="fd-panel fd-activities">
+              <div class="fd-between"><h2>My activities</h2><button t-on-click="this.activities">View all ↗</button></div>
+              <p t-if="!data.activities.length" class="fd-muted">No activities due in this company.</p>
+              <article t-foreach="data.activities" t-as="a" t-key="a.id">
+                <button class="fd-record" t-on-click="() => this.record({model:a.model,id:a.resId,name:a.name})">
+                  <span><b t-out="a.summary"/><small t-out="a.name"/></span>
+                  <small t-att-class="{'fd-risk':a.late}"><t t-if="a.late">Overdue </t><t t-out="a.due"/></small>
+                </button>
+                <div class="fd-controls">
+                  <button t-att-disabled="this.s.pending" t-on-click="() => this.finish(a)">✓ Done</button>
+                  <button t-if="a.late" t-att-disabled="this.s.pending" t-on-click="() => this.update(a,'tomorrow')">Tomorrow</button>
+                  <button t-on-click="() => this.editActivity(a)">Edit or assign</button>
+                </div>
+              </article>
+            </section>
+            <section t-if="this.s.recent.length" class="fd-panel fd-activities"><h2>Recently opened</h2>
+              <button t-foreach="this.s.recent" t-as="r" t-key="r.model + r.id" class="fd-record" t-on-click="() => this.record(r)">
+                <span t-out="r.name || r.model + ' #' + r.id"/><i class="fa fa-angle-right"/>
+              </button>
+            </section>
+          </aside>
+        </div>
+      </t>
+    </main>
+  </div>
+</t>
+</templates>
