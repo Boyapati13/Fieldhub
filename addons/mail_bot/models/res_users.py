@@ -18,7 +18,7 @@ class ResUsers(models.Model):
             ('onboarding_canned', 'Onboarding canned'),
             ('idle', 'Idle'),
             ('disabled', 'Disabled'),
-        ], string="OdooBot Status", readonly=True, required=False)  # keep track of the state: correspond to the code of the last message sent
+        ], string="FieldHub Assistant status", readonly=True, required=False)  # keep track of the state: correspond to the code of the last message sent
     odoobot_failed = fields.Boolean(readonly=True)
 
     def _on_webclient_bootstrap(self):
@@ -32,7 +32,7 @@ class ResUsers(models.Model):
         channel = self.env['discuss.channel']._get_or_create_chat([odoobot_id, self.partner_id.id])
         message = Markup("%s<br/>%s<br/><b>%s</b>") % (
             self.env._("Hello 👋"),
-            self.env._("Odoo's Discuss application helps employees collaborate efficiently. I'm here to help you explore its features."),
+            self.env._("FieldHub Discuss helps employees collaborate efficiently. I'm here to help you explore its features."),
             self.env._("Go ahead - Try sending me an emoji 😊")
         )
         channel.sudo().message_post(

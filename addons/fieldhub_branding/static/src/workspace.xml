@@ -15,7 +15,7 @@
                     <input type="search" placeholder="Find an app" aria-label="Find an app"
                            t-att-value="this.state.fhQuery || ''"
                            t-on-input="(ev) => this.state.fhQuery = ev.target.value"
-                           t-on-keydown="(ev) => { if (ev.key === 'Enter') this.fhSelect(this.fhApps[0]); }"/>
+                           t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; this.fhSelect(this.fhApps[0])"/>
                 </label>
                 <div class="fh-caption">Applications</div>
                 <div class="fh-apps">

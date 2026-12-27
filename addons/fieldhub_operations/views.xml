@@ -8,9 +8,23 @@
             <attribute name="content">FieldHub</attribute>
         </xpath>
     </template>
+    <template id="fh_website_footer" inherit_id="website.brand_promotion" priority="90">
+        <xpath expr="//t[@t-set='_message']" position="replace"/>
+    </template>
     <template id="login_title" inherit_id="web.login_layout" priority="90">
         <xpath expr="t[@t-call]" position="attributes">
             <attribute name="title.f">FieldHub | Construction ERP</attribute>
+            <attribute name="no_header">True</attribute>
+            <attribute name="no_footer">True</attribute>
+        </xpath>
+    </template>
+    <template id="fh_welcome" inherit_id="fieldhub_branding.login_branding" priority="95">
+        <xpath expr="//div[hasclass('fieldhub-login-brand')]" position="inside">
+            <div class="fh-intro">
+                <h1>Project workspace</h1>
+                <p>Construction &amp; MEP management</p>
+                <img src="/fieldhub_branding/static/src/site.svg" alt="" width="420" height="230"/>
+            </div>
         </xpath>
     </template>
     <record id="dispatch" model="ir.ui.view">

@@ -68,7 +68,7 @@ class MailBot(models.AbstractModel):
                 return self.env._(
                     "Wow, you're a natural!%(new_line)s Use @username to mention someone and grab their "
                     "attention.%(new_line)s %(bold_start)sTry mentioning me by typing%(bold_end)s "
-                    "%(command_start)s@OdooBot%(command_end)s in your message.",
+                    "%(command_start)s@FieldHub Assistant%(command_end)s in your message.",
                     **self._get_style_dict()
                 )
             elif odoobot_state == "onboarding_ping" and odoobot in message.partner_ids:
@@ -114,7 +114,7 @@ class MailBot(models.AbstractModel):
                 self.env.user.odoobot_failed = False
                 return self.env._(
                     "That's the end of this overview. You can %(bold_start)sclose this conversation%(bold_end)s or type "
-                    "%(command_start)sstart the tour%(command_end)s to see it again. Enjoy exploring Odoo!",
+                    "%(command_start)sstart the tour%(command_end)s to see it again. Enjoy exploring FieldHub!",
                     **self._get_style_dict(),
                 )
             # repeat question if needed
@@ -157,7 +157,7 @@ class MailBot(models.AbstractModel):
                     self.env.user.odoobot_failed = True
                     return self.env._(
                         "Sorry, I'm not listening right now. To get my attention, %(bold_start)smention "
-                        "me%(bold_end)s by typing %(command_start)s@OdooBot%(command_end)s and selecting"
+                        "me%(bold_end)s by typing %(command_start)s@FieldHub Assistant%(command_end)s and selecting"
                         " me.",
                         **self._get_style_dict()
                     )

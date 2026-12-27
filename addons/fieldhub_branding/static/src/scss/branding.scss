@@ -45,6 +45,40 @@
     main.container h1 { font-weight: 700; letter-spacing: -.04em; margin: 16px 0 24px; }
     main.container details, main.container .card { @include fh-glass; border-radius: 16px !important; }
 }
+.fh-intro { display: none; }
+.fieldhub-login main:has(> .oe_website_login_container) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    .oe_website_login_container { margin: 0; width: 100%; }
+    .fieldhub-login-brand > img { width: 220px; }
+}
+@media (min-width: 880px) {
+    .fieldhub-login main:has(> .oe_website_login_container) {
+        flex-direction: row;
+        .fieldhub-login-brand, .oe_website_login_container {
+            width: 410px; height: auto; min-height: 470px;
+            align-self: stretch; margin: auto 0 !important;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .fieldhub-login-brand {
+            background: radial-gradient(ellipse at 70% 65%, #305b89, transparent 62%), linear-gradient(140deg,#172e53,#0f223f);
+            border-radius: 24px 0 0 24px;
+            overflow: hidden;
+            position: relative; align-items: start; padding: 34px 36px 230px;
+            color: white; text-align: left !important;
+            > img { width: 166px; padding: 5px 10px; background: white; border-radius: 12px; }
+        }
+        .fh-intro { display: block; }
+        .fh-intro h1 { margin: 24px 0 4px; font-size: 30px; letter-spacing: -.035em; color: white; font-weight: 650; }
+        .fh-intro p { font-size: 15px; color: #c9dbf2; margin: 0; }
+        .fh-intro img { position: absolute; bottom: 0; left: 0; width: 100%; }
+        .oe_website_login_container { border-radius: 0 24px 24px 0 !important; }
+        .oe_login_form { width: 100%; }
+    }
+}
 .fh-rail { display: none; }
 .fieldhub-backend {
     @include fh-sky;

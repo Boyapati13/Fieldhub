@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="230" viewBox="0 0 420 230">
+<defs>
+ <pattern id="grid" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 10 20 0 40 10 20 20Z" stroke="#688db8" fill="none" stroke-width=".45"/></pattern>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#709ecd"/><stop offset="1" stop-color="#2a4f7c"/></linearGradient>
+ <g id="level" fill="none" stroke="#b2daf6" stroke-width=".85"><path d="M0 0l44 20 61-28M11 5v11m11-6v11m11-6v11m11-6v11m12-16v11m12-17v11m12-17v11m12-17v11"/></g>
+ <g id="tower"><path fill="url(#glass)" d="M0 0l44 20v110L0 110Z"/><path fill="#1b385e" d="M44 20l61-28v110l-61 28Z"/><path fill="#93b9dd" d="M0 0l61-28 44 20-61 28Z"/>
+ <use href="#level" y="0"/><use href="#level" y="11"/><use href="#level" y="22"/><use href="#level" y="33"/><use href="#level" y="44"/><use href="#level" y="55"/><use href="#level" y="66"/><use href="#level" y="77"/><use href="#level" y="88"/><use href="#level" y="99"/>
+ <path d="M0 110l44 20 61-28M0 0l61-28 44 20" fill="none" stroke="#ddf0ff"/></g>
+</defs>
+<path fill="url(#grid)" d="M0 140l200-86 220 86v90H0Z"/>
+<g fill="none" stroke="#ffac68" stroke-width="1.6" stroke-linejoin="round">
+ <path d="M302 146V24h9v122m-9-110 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10M174 35h197v-8H174ZM211 27l95-23 51 23M302 24l4-20 5 20M248 35v40q6 8 9 0"/>
+ <path d="M350 35h18v12h-18Z" fill="#ffac68"/>
+</g>
+<use href="#tower" x="100" y="58"/><use href="#tower" x="201" y="85" transform="translate(40 14) scale(.83)"/>
+<use href="#tower" transform="translate(155 148) scale(.88 .54)"/>
+<g stroke="#ffaf6d" stroke-width="2.5" fill="none"><path d="M50 163l70 32 19-9 58 27 134-62"/><path d="M155 148l39 11 54-15"/></g>
+</svg>
