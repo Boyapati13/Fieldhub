@@ -167,10 +167,20 @@ class TestPages(HttpCase):
 
     def test_browser_backend(self):
         self.browser_js('/hub', """
+            (async () => {
             const navbar = document.querySelector('.o_main_navbar');
             if (!document.body.classList.contains('fieldhub-backend') ||
                 getComputedStyle(navbar).backgroundColor !== 'rgb(21, 41, 77)') {
                 throw new Error('Backend theme not applied');
             }
+            if (window.innerWidth >= 1200) {
+                const input = document.querySelector('.fh-filter input');
+                if (!input || !document.querySelector('.fh-apps button')) throw Error('App rail missing');
+                input.value = 'no-such-app-32347';
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                await new Promise(resolve => setTimeout(resolve, 200));
+                if (document.querySelector('.fh-apps button')) throw Error('App filter failed');
+            }
             console.log('test successful');
+            })().catch(e => console.error(e));
         """, login='admin', ready="document.querySelector('.o_main_navbar') !== null")

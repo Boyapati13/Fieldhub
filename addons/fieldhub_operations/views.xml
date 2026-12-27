@@ -1,4 +1,13 @@
 <odoo>
+    <function model="res.partner" name="_fh_brand_assistant"/>
+    <template id="fh_site_navigation" inherit_id="website.layout">
+        <xpath expr="//a[hasclass('o_frontend_to_backend_apps_btn')]" position="attributes">
+            <attribute name="title">Open FieldHub apps</attribute>
+        </xpath>
+        <xpath expr="//meta[@name='generator']" position="attributes">
+            <attribute name="content">FieldHub</attribute>
+        </xpath>
+    </template>
     <template id="login_title" inherit_id="web.login_layout" priority="90">
         <xpath expr="t[@t-call]" position="attributes">
             <attribute name="title.f">FieldHub | Construction ERP</attribute>

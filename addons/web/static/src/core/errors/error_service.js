@@ -127,7 +127,7 @@ export const errorService = {
             if (isRedactedError) {
                 uncaughtError = new ThirdPartyScriptError();
                 uncaughtError.traceback =
-                    `An error whose details cannot be accessed by the Odoo framework has occurred.\n` +
+                    `An error whose details cannot be accessed by FieldHub has occurred.\n` +
                     `The error probably originates from a JavaScript file served from a different origin.\n` +
                     `The full error is available in the browser console.`;
             } else {
@@ -185,7 +185,7 @@ export const errorService = {
                 }
                 traceback =
                     `Uncaught unknown Error\n` +
-                    `An unknown error occurred. This may be due to a Chrome extension meddling with Odoo.\n` +
+                    `An unknown error occurred. This may be due to a Chrome extension interfering with FieldHub.\n` +
                     `(Opening your browser console might give you a hint on the error.)`;
             }
             const uncaughtError = new UncaughtPromiseError();

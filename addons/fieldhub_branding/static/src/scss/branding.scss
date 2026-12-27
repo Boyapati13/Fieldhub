@@ -1,62 +1,122 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-.fieldhub-login, .fieldhub-backend {
-    --fh-navy: #15294d;
-    --fh-orange: #f47b1f;
-    --fh-paper: #f3f6f9;
-    --fh-grid: rgba(21, 41, 77, .09);
-    --fh-major-grid: rgba(21, 41, 77, .12);
+@mixin fh-sky {
+    background: radial-gradient(ellipse at 86% 0%, #d2e8fa, transparent 47%),
+        linear-gradient(130deg, #f3f6fc 8%, #e8eef9 60%, #f6f1ec);
 }
-@mixin fieldhub-paper {
-    background-color: var(--fh-paper);
-    background-image: linear-gradient(var(--fh-major-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--fh-major-grid) 1px, transparent 1px),
-        linear-gradient(var(--fh-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--fh-grid) 1px, transparent 1px);
-    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
-}
-.fieldhub-login #wrapwrap {
-    @include fieldhub-paper;
-    min-height: 100vh;
-}
-.fieldhub-login .o_database_list {
-    background-color: white !important; color: #15294d; width: calc(100% - 1rem);
-    max-width: 420px !important;
+@mixin fh-glass {
+    background: rgba(255,255,255,.9);
+    border: 1px solid rgba(255,255,255,.95);
     border-radius: 16px;
-    box-shadow: 0 12px 40px rgba(21, 41, 77, .15);
-    border-top: 5px solid var(--fh-orange) !important;
+    box-shadow: 0 6px 26px rgba(19,46,87,.07), 0 1px 3px rgba(19,46,87,.06);
 }
-.fieldhub-login-brand img { max-width: 100%; height: auto; }
-.fieldhub-login .btn-primary, .fieldhub-backend .btn-primary {
-    --bs-btn-bg: #15294d;
-    --bs-btn-border-color: #15294d;
-    --bs-btn-color: #fff;
-    --bs-btn-hover-bg: #244b75;
-    --bs-btn-hover-border-color: #244b75;
-    --bs-btn-active-bg: #102945;
-    --bs-btn-active-border-color: #102945;
-    --bs-btn-focus-shadow-rgb: 245, 138, 32;
-}
-.fieldhub-backend .o_main_navbar {
-    background: var(--fh-navy);
-    border-bottom: 3px solid var(--fh-orange);
-}
-.fieldhub-backend .o_main_navbar .o_menu_brand,
-.fieldhub-backend .o_main_navbar .o_menu_toggle,
-.fieldhub-backend .o_main_navbar .o_nav_entry { color: #fff; }
-.fieldhub-backend .o_main_navbar .o_menu_brand::before {
-    content: 'FieldHub / ';
-    color: #fff;
-    font-weight: 700;
-}
-.fieldhub-backend .o_action_manager { @include fieldhub-paper; }
-.fieldhub-backend .o_control_panel { border-bottom: 2px solid var(--fh-orange); }
-
-// Bootstrap is compiled without CSS variables for these, so set the colours directly.
-.fieldhub-login {
-    .btn-primary, .btn-primary:hover, .btn-primary:focus, .btn-primary:active {
-        background-color: #15294d !important; border-color: #15294d !important; color: white !important;
+.fieldhub-login, .fieldhub-backend {
+    --fh-ink: #15294d;
+    --fh-soft: #e7eef9;
+    --fh-accent: #ff9853;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    .btn { border-radius: 9px; font-weight: 550; }
+    .btn-primary, .btn-primary:focus {
+        color: white !important;
+        background: #193b69 !important;
+        border-color: #193b69 !important;
+        box-shadow: 0 3px 8px rgba(25,59,105,.14);
     }
-    .btn-link, .o_database_list a, .btn-secondary { color: #15294d !important; }
-    .form-control:focus { border-color: #f47b1f; box-shadow: 0 0 0 .2rem rgba(244, 123, 31, .25); }
+    .btn-primary:hover { background: #24548a !important; }
+    .btn-secondary { background: #edf2fa; color: #233d60; border-color: #dce5f1; }
+    .btn-link, a:not(.btn):not(.dropdown-item):not(.nav-link):not(.text-white) { color: #235a94; }
+    .form-control:focus { border-color: #467fbd; box-shadow: 0 0 0 3px rgba(57,114,169,.14); }
+    .dropdown-menu { border-radius: 13px; padding: 6px; box-shadow: 0 12px 40px rgba(15,35,69,.15); }
+    .dropdown-item { border-radius: 7px; }
+    .dropdown-item:hover { background-color: var(--fh-soft); color: var(--fh-ink); }
 }
-.fieldhub-backend .btn-primary { background-color: #15294d !important; border-color: #15294d !important; }
+.fieldhub-login {
+    #wrapwrap { @include fh-sky; min-height: 100vh; }
+    .o_database_list, .oe_website_login_container {
+        @include fh-glass;
+        width: calc(100% - 2rem);
+        max-width: 430px !important;
+        margin: 6vh auto;
+        padding: clamp(18px, 3vw, 36px);
+        border-radius: 24px !important;
+    }
+    .fieldhub-login-brand img { max-width: 100%; height: auto; }
+    .oe_login_form .form-control, .oe_login_form .btn-primary { min-height: 44px; border-radius: 10px; }
+    main.container { max-width: 1160px; }
+    main.container h1 { font-weight: 700; letter-spacing: -.04em; margin: 16px 0 24px; }
+    main.container details, main.container .card { @include fh-glass; border-radius: 16px !important; }
+}
+.fh-rail { display: none; }
+.fieldhub-backend {
+    @include fh-sky;
+    .o_main_navbar {
+        background: #15294d !important;
+        border: 0;
+        padding: 0 10px;
+        .o_menu_brand, .o_nav_entry, .o_menu_toggle, .dropdown-toggle, .o_menu_systray > * > button {
+            background: transparent !important; color: #f3f7ff !important;
+            border: none; border-radius: 8px;
+        }
+        .o_menu_brand { font-weight: 650; }
+        .o_menu_brand::before { content: 'FieldHub / '; color: var(--fh-accent); }
+        .o_nav_entry:hover, .dropdown-toggle:hover, .o_menu_toggle:hover, .show > .dropdown-toggle {
+            background: rgba(255,255,255,.14) !important;
+        }
+    }
+    .o_action_manager, .o_action_manager .o_content { background-color: transparent; }
+    .o_control_panel {
+        background: rgba(252,253,255,.85);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid #dfe6f2;
+        color: var(--fh-ink);
+        .breadcrumb, .o_last_breadcrumb_item { font-weight: 650; }
+        .o_searchview { background: white; border: 1px solid #d9e3f0; border-radius: 13px; }
+    }
+    .o_list_view > .o_content, .o_kanban_view > .o_content, .o_form_sheet_bg { @include fh-sky; }
+    .o_list_renderer .o_list_table {
+        background-color: #fff;
+        --table-striped-bg: #f9fbfe;
+        thead th { background-color: #f3f7fc; color: #425776; font-weight: 650; }
+        tbody > tr > td { border-color: #edf1f7; }
+        tbody > tr.o_data_row:hover > td { background: #edf5ff; }
+    }
+    .o_kanban_renderer .o_kanban_record:not(.o_kanban_ghost):not(.o_kanban_quick_create),
+    .o_form_sheet_bg > .o_form_sheet { @include fh-glass; }
+    .o_form_sheet h1 { letter-spacing: -.035em; color: var(--fh-ink); }
+    .o_form_sheet .nav-tabs .nav-link.active { color: #163d69; border-bottom: 3px solid #ef8843; }
+    .modal-content { border-radius: 18px; }
+}
+@media screen and (min-width: 1200px) {
+    body.fieldhub-backend:has(.fh-rail):not(.o_fullscreen) {
+        padding-left: 230px;
+        .o_main_navbar .o_menu_brand::before { content: none; }
+        .o_main_navbar .o_navbar_apps_menu { display: none; }
+        .fh-rail {
+            display: flex; flex-direction: column;
+            position: fixed; inset: 0 auto 0 0; width: 230px;
+            padding: 0 14px;
+            background: radial-gradient(ellipse at top left, #204678, transparent 55%), linear-gradient(#15294d,#0c1a31);
+            color: #cedcf2;
+            .fh-wordmark, .fh-home, button, .fh-filter {
+                display: flex; align-items: center; gap: 12px;
+                line-height: 1.3; border: 0; border-radius: 10px; padding: 10px 12px;
+                color: inherit; background: transparent; width: 100%; text-align: left;
+            }
+            .fh-wordmark { padding: 22px 10px; color: white !important; font-size: 23px; letter-spacing: -.9px; font-weight: 750; }
+            .fh-home { background: rgba(255,255,255,.08); color: white !important; font-weight: 600; }
+            .fh-filter { border: 1px solid #ffffff30; background: #091b343d; margin: 12px 0 20px; }
+            .fh-filter:focus-within { outline: 2px solid #94b9ed; }
+            input { background: transparent; border: 0; outline: 0; width: 100%; color: white; min-width: 0; }
+            input::placeholder { color: #bdd0e7; }
+            .fh-caption, .fh-foot { color: #aabedc; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; font-size: 10px; padding: 6px 12px 10px; }
+            .fh-foot { padding: 16px 12px; border-top: 1px solid #ffffff1f; }
+            .fh-apps { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #526785 transparent; }
+            i { width: 18px; text-align: center; font-size: 16px; }
+            button { margin-bottom: 3px; font-size: 14px; }
+            button:hover, .fh-home:hover { background: #ffffff19; color: white; }
+            button.fh-current { background: #ffffff22; box-shadow: inset 3px 0 var(--fh-accent); color: white; font-weight: 650; }
+            .fh-current i, .fh-home i:first-child { color: var(--fh-accent); }
+        }
+        .o_list_view > .o_content { padding: 18px; }
+        .o_list_renderer { @include fh-glass; }
+    }
+}

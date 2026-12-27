@@ -8,7 +8,11 @@
     'data': ['views/branding.xml'],
     'assets': {
         'web.assets_frontend': ['fieldhub_branding/static/src/scss/branding.scss'],
-        'web.assets_backend': ['fieldhub_branding/static/src/scss/branding.scss'],
+        'web.assets_backend': [
+            'fieldhub_branding/static/src/scss/branding.scss',
+            'fieldhub_branding/static/src/workspace.js',
+            'fieldhub_branding/static/src/workspace.xml',
+        ],
     },
     'installable': True,
     'application': False,

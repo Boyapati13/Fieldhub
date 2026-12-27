@@ -11,6 +11,16 @@ def related_action(record, title, model, domain, **defaults):
                 context={'default_' + key: value for key, value in defaults.items()})
 
 
+class SystemPartner(models.Model):
+    _inherit = 'res.partner'
+
+    @api.model
+    def _fh_brand_assistant(self):
+        partner = self.env.ref('base.partner_root')
+        if partner.name == 'OdooBot':
+            partner.with_context(tracking_disable=True).name = 'FieldHub Assistant'
+
+
 class Opportunity(models.Model):
     _inherit = 'crm.lead'
 
@@ -152,7 +162,7 @@ class Repair(models.Model):
 class Certificate(models.Model):
     _inherit = 'fieldhub.certificate'
 
-    fh_training_id = fields.Many2one('hr.resume.line', string='Odoo certification', copy=False,
+    fh_training_id = fields.Many2one('hr.resume.line', string='Training certificate', copy=False,
                                      groups='hr.group_hr_user', ondelete='restrict')
     _unique_evidence = models.Constraint('UNIQUE(workspace_id, fh_training_id, name)',
                                         'This qualification is already recorded for this workspace.')
