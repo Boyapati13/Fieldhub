@@ -33,7 +33,18 @@
     .fd-float { position: absolute; top: calc(100% + 6px); right: 0; min-width: 210px; width: 100%; max-height: 48vh; overflow: auto; z-index: 20; padding: 8px; box-shadow: 0 10px 34px #142a4726; }
     .fd-float button { width: 100%; display: flex; text-align: left; justify-content: space-between; gap: 8px; }
     .fd-controls { flex-wrap: wrap; font-size: 13px; margin: 8px 0; }
-    .fd-controls select { max-width: 100%; }
+    .fd-controls select { width: auto; max-width: 210px; appearance: auto; }
+    .fd-controls button { width: auto; }
+    .fd-icon { min-width: 38px; min-height: 38px; }
+    i.oi { vertical-align: middle; font-size: 16px; }
+    .fd-tabs { flex-wrap: wrap; gap: 3px; }
+    .fd-tabs button { padding: 6px 9px; }
+    .fd-layout aside { position: sticky; top: 10px; }
+    @media (max-width: 920px) {
+        .fd-layout aside { position: static; }
+        .fd-controls select { max-width: 100%; }
+        .fd-tabs { flex-wrap: nowrap; }
+    }
     .fd-controls button:hover { border-color: var(--brand); }
     .fd-refresh { margin-left: auto; }
     button.fd-main { background: #184b87; color: white; border: 1px solid #184b87; padding: 10px 15px; font-weight: 600; }
@@ -49,7 +60,7 @@
     .fd-metric strong { font-size: clamp(21px,1.9vw,31px); letter-spacing: -.04em; overflow-wrap: anywhere; }
     .fd-metric span { font-weight: 630; }
     .fd-pin { position: absolute; right: 6px; top: 5px; color: var(--muted); }
-    .fd-pin .fa-star { color: #d47a22; }
+    .fd-pin[aria-pressed="true"] { color: #d47a22; }
     .fd-risk { color: var(--risk); font-weight: 600; }
     aside { min-width: 0; }
     .fd-detail,.fd-activities,.fd-empty { padding: 18px; margin-bottom: 14px; overflow-wrap: anywhere; }

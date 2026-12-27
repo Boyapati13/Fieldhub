@@ -178,7 +178,12 @@ class Desk(models.AbstractModel):
                         if model == 'account.move' and rec.state == 'posted':
                             notes.append(f"{rec.amount_residual:,.2f} {rec.currency_id.name}")
                         records.append(dict(id=rec.id, name=rec.display_name, detail=detail, notes=' · '.join(notes)))
-                cards.append(dict(area=area, title=title, model=model, domain=domain, context=context,
+                kind = context.get('default_move_type')
+                tree = {'in_invoice': 'account.view_in_invoice_bill_tree',
+                        'out_invoice': 'account.view_out_invoice_tree'}.get(kind)
+                cards.append(dict(listView=env.ref(tree).id if tree else False,
+                                  searchView=env.ref('account.view_account_invoice_filter').id if tree else False,
+                                  area=area, title=title, model=model, domain=domain, context=context,
                                   why=why, step=step, count=count, previous=previous, records=records,
                                   schedule='activity_ids' in obj._fields and obj.has_access('write'),
                                   amount=bool(amount), level=level, owner=bool(field), dated=bool(date)))
@@ -246,12 +251,14 @@ class Desk(models.AbstractModel):
                 'Check the partner, lines, taxes and supporting documents before posting.', 'Review drafts',
                 defaults={'default_move_type': kind}, order='create_date asc')
         add('finance', 'Finance', 'Customer balance', 'account.move', invoices,
-            'Unpaid posted customer invoices before unapplied credits.', 'Review balances', amount='amount_residual_signed')
+            'Unpaid posted customer invoices before unapplied credits.', 'Review balances', amount='amount_residual_signed',
+            defaults={'default_move_type': 'out_invoice'})
         add('finance', 'Finance', 'Vendor balance', 'account.move', bills,
-            'Unpaid posted supplier bills before unapplied credits.', 'Plan payments', amount='amount_residual_signed')
+            'Unpaid posted supplier bills before unapplied credits.', 'Plan payments', amount='amount_residual_signed',
+            defaults={'default_move_type': 'in_invoice'})
         add('finance', 'Finance', 'Net invoiced', 'account.move', posted + [('move_type', 'in', ['out_invoice', 'out_refund'])],
             'Posted invoices less credit notes, excluding taxes. This is not cash collected.', 'Review revenue',
-            amount='amount_untaxed_signed', date='invoice_date')
+            amount='amount_untaxed_signed', date='invoice_date', defaults={'create': False})
         add('procurement', 'Purchasing', 'Purchase approvals', 'purchase.order', [('state', '=', 'to approve')],
             'The purchasing approval rule is holding these orders.', 'Check cost and approve', level='approval', order='date_order asc')
         add('buyer', 'Purchasing', 'Pending RFQs', 'purchase.order', [('state', 'in', ['draft', 'sent'])],
@@ -302,7 +309,26 @@ class Desk(models.AbstractModel):
                                    due=work.date_deadline, late=work.date_deadline < today, version=str(work.write_date)))
             if len(activities) == 12:
                 break
+        targets = list(self._targets(roles))
+        allowed = {target['model'] for target in targets}
+        recent = []
+        for row in (opt.get('recent') or [])[:5]:
+            if not isinstance(row, dict) or not isinstance(row.get('id'), int):
+                continue
+            model = row.get('model')
+            if not isinstance(model, str) or model not in allowed:
+                continue
+            obj = env[model].with_company(company)
+            domain = [('id', '=', row['id'])]
+            if 'company_id' in obj._fields:
+                domain.append(('company_id', 'in', [False, company.id]))
+            try:
+                record = obj.search(domain, limit=1)
+                if record:
+                    recent.append(dict(model=model, id=record.id, name=record.display_name))
+            except AccessError:
+                continue
         return dict(name=env.user.name, uid=env.uid, roles=sorted(roles), company=company.id,
                     currency=company.currency_id.name, companies=env.companies.read(['name']),
                     teams=teams, team=team, owner=owner, users=users, cards=cards, activities=activities,
-                    targets=list(self._targets(roles)), restricted=sorted(set(unavailable)))
+                    targets=targets, recent=recent, restricted=sorted(set(unavailable)))

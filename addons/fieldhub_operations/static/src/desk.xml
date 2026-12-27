@@ -8,7 +8,7 @@
         <button class="fd-main" t-on-click="() => this.load()">Reload workspace</button>
       </div>
       <div t-if="this.s.busy" role="status" class="fd-progress">
-        <i class="fa fa-circle-o-notch fa-spin"/> <t t-out="this.s.slow ? 'Still loading. Check your connection if this continues.' : 'Updating workspace…'"/>
+        <i class="oi" data-icon="autorenew"/> <t t-out="this.s.slow ? 'Still loading. Check your connection if this continues.' : 'Updating workspace…'"/>
       </div>
       <t t-if="this.s.data">
         <t t-set="data" t-value="this.s.data"/>
@@ -18,7 +18,7 @@
             <h1>Workspace</h1>
           </div>
           <div class="fd-find">
-            <i class="fa fa-search"/>
+            <i class="oi" data-icon="search"/>
             <input class="fh-desk-search" type="search" aria-label="Search business records" placeholder="Search customers, orders, tasks…" t-att-value="this.s.query" t-on-input="this.search" t-on-keydown="this.keydown"/>
             <kbd>Alt K</kbd>
             <div t-if="this.s.query.trim().length >= 2" class="fd-float fh-results">
@@ -32,12 +32,12 @@
             </div>
           </div>
           <div class="fd-create" t-if="this.creates.length">
-            <button class="fd-main" t-on-click="() => this.s.menu = !this.s.menu" t-att-aria-expanded="this.s.menu"><i class="fa fa-plus"/> Create</button>
+            <button class="fd-main" t-on-click="() => this.s.menu = !this.s.menu" t-att-aria-expanded="this.s.menu"><i class="oi" data-icon="add"/> Create</button>
             <div class="fd-float" t-if="this.s.menu">
               <button t-foreach="this.creates" t-as="tgt" t-key="tgt.label" t-on-click="() => this.create(tgt)" t-out="tgt.label"/>
             </div>
           </div>
-          <button class="fd-icon" aria-label="Switch workspace theme" title="Switch workspace theme" t-on-click="this.theme"><i t-att-class="this.s.night ? 'fa fa-sun-o' : 'fa fa-moon-o'"/></button>
+          <button class="fd-icon" aria-label="Switch workspace theme" title="Switch workspace theme" t-on-click="this.theme"><i class="oi" t-att-data-icon="this.s.night ? 'lightbulb' : 'dark_mode'"/></button>
         </div>
         <div class="fd-controls">
           <select aria-label="Company or branch" t-on-change="(ev) => this.change('company', ev)">
@@ -54,8 +54,8 @@
           <select aria-label="Performance period" t-on-change="(ev) => this.change('days', ev)">
             <option t-foreach="[7,30,90,365]" t-as="days" t-key="days" t-att-value="days" t-att-selected="this.s.options.days === days">Last <t t-out="days"/> days</option>
           </select>
-          <button t-on-click="this.saveView"><i class="fa fa-bookmark-o"/> Save view</button>
-          <button class="fd-refresh" t-att-disabled="this.s.busy" t-on-click="() => this.load()"><i class="fa fa-refresh"/> Updated <t t-out="this.s.updated"/></button>
+          <button t-on-click="this.saveView"><i class="oi" data-icon="bookmark"/> Save view</button>
+          <button class="fd-refresh" t-att-disabled="this.s.busy" t-on-click="() => this.load()"><i class="oi" data-icon="refresh"/> Updated <t t-out="this.s.updated"/></button>
         </div>
         <div t-if="this.s.saved.length" class="fd-controls">
           <div t-foreach="this.s.saved" t-as="view" t-key="view.name"><button t-on-click="() => this.applyView(view)" t-out="view.name"/><button t-att-aria-label="'Remove ' + view.name" t-on-click="() => this.forget(view)">×</button></div>
@@ -71,7 +71,7 @@
             </div>
             <p class="fd-muted" t-if="this.s.tab !== 'Performance'">Open work stays visible across periods. Dates filter performance only.</p>
             <div t-if="!this.cards.length" class="fd-panel fd-empty">
-              <i class="fa fa-check-circle-o"/>
+              <i class="oi" data-icon="check"/>
               <h3 t-out="this.s.tab === 'Pinned' ? 'Pin a queue for quick access' : 'No items in this view'"/>
               <p>Browse a work area or adjust your filters.</p>
             </div>
@@ -82,12 +82,12 @@
                   <strong t-out="this.format(card,card.count)"/>
                   <span t-out="card.title"/>
                   <small t-if="card.dated">Previous <t t-out="this.format(card,card.previous)"/></small>
-                  <small t-elif="card.count and card.level === 'risk'" class="fd-risk"><i class="fa fa-exclamation-circle"/> Needs review</small>
+                  <small t-elif="card.count and card.level === 'risk'" class="fd-risk"><i class="oi" data-icon="error"/> Needs review</small>
                   <small t-elif="card.count and card.level === 'approval'">Awaiting decision</small>
                   <small t-else="" t-out="card.count ? card.step : 'Clear'"/>
                 </button>
                 <button class="fd-pin" t-att-aria-label="'Pin ' + card.title" t-att-aria-pressed="this.s.pins.includes(card.title)" t-on-click="() => this.pin(card)">
-                  <i t-att-class="this.s.pins.includes(card.title) ? 'fa fa-star' : 'fa fa-star-o'"/>
+                  <i class="oi" data-icon="star" t-att-class="{'oi-filled':this.s.pins.includes(card.title)}"/>
                 </button>
               </article>
             </div>
@@ -102,13 +102,13 @@
               <p t-if="this.flow" class="fd-flow" t-out="this.flow"/>
               <div class="fd-line" t-foreach="item.records" t-as="r" t-key="r.id">
               <button class="fd-record" t-on-click="() => this.record({model:item.model,id:r.id,name:r.name})">
-                <span><b t-out="r.name"/><small t-out="r.notes"/></span><small t-out="r.detail"/><i class="fa fa-angle-right"/>
+                <span><b t-out="r.name"/><small t-out="r.notes"/></span><small t-out="r.detail"/><i class="oi" data-icon="chevron_forward"/>
               </button>
-              <button t-if="item.schedule" t-on-click="() => this.schedule(item,r)" t-att-aria-label="'Schedule follow-up for ' + r.name"><i class="fa fa-calendar-plus-o"/> Follow up</button>
+              <button t-if="item.schedule" t-on-click="() => this.schedule(item,r)" t-att-aria-label="'Schedule follow-up for ' + r.name"><i class="oi" data-icon="calendar_today"/> Follow up</button>
               </div>
               <div class="fd-controls">
-                <button class="fd-main" t-on-click="() => this.list(item)"><t t-out="item.count ? item.step : 'Open list'"/> <i class="fa fa-arrow-right"/></button>
-                <button t-if="item.dated" t-on-click="() => this.list(item,true)"><i class="fa fa-bar-chart"/> Analyze</button>
+                <button class="fd-main" t-on-click="() => this.list(item)"><t t-out="item.count ? item.step : 'Open list'"/> <i class="oi" data-icon="arrow_forward"/></button>
+                <button t-if="item.dated" t-on-click="() => this.list(item,true)"><i class="oi" data-icon="bar_chart"/> Analyze</button>
               </div>
             </section>
             <section class="fd-panel fd-activities">
@@ -128,7 +128,7 @@
             </section>
             <section t-if="this.s.recent.length" class="fd-panel fd-activities"><h2>Recently opened</h2>
               <button t-foreach="this.s.recent" t-as="r" t-key="r.model + r.id" class="fd-record" t-on-click="() => this.record(r)">
-                <span t-out="r.name || r.model + ' #' + r.id"/><i class="fa fa-angle-right"/>
+                <span t-out="r.name || r.model + ' #' + r.id"/><i class="oi" data-icon="chevron_forward"/>
               </button>
             </section>
           </aside>

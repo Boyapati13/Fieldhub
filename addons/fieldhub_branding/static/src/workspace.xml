@@ -1,17 +1,17 @@
 <templates xml:space="preserve">
     <t t-inherit="web.NavBar" t-inherit-mode="extension">
         <xpath expr="//nav" position="before">
-            <aside class="fh-rail d-print-none" t-if="!this.ui.isSmall and !this.isScopedApp" aria-label="FieldHub applications">
+            <aside class="fh-rail d-print-none" t-att-class="{'fh-compact': this.state.fhCompact}" t-if="!this.ui.isSmall and !this.isScopedApp" aria-label="FieldHub applications">
                 <a class="fh-wordmark" href="/fieldhub">
                     <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
                         <path d="M3 28V9L16 2L29 9V28H22V13L16 10L10 13V28Z" fill="#ff9853"/>
                         <path d="M13 16L19 13V28H13Z" fill="white"/>
                     </svg>
-                    FieldHub
+                    <span>FieldHub</span>
                 </a>
-                <a href="/fieldhub" class="fh-home"><i class="fa fa-compass"/>My projects<i class="fa fa-angle-right ms-auto"/></a>
+                <a href="/fieldhub" class="fh-home" aria-label="My projects" title="My projects"><i class="oi" data-icon="folder"/><span>My projects</span></a>
                 <label class="fh-filter">
-                    <i class="fa fa-search"/>
+                    <i class="oi" data-icon="search"/>
                     <input type="search" placeholder="Find an app" aria-label="Find an app"
                            t-att-value="this.state.fhQuery || ''"
                            t-on-input="(ev) => this.state.fhQuery = ev.target.value"
@@ -21,13 +21,16 @@
                 <div class="fh-apps">
                     <button t-foreach="this.fhApps" t-as="app" t-key="app.id"
                             t-att-class="{'fh-current': this.currentApp?.id === app.id}"
-                            t-att-disabled="!this._isAvailable(app)" t-on-click="() => this.fhSelect(app)">
-                        <i t-att-class="this.fhIcon(app)" aria-hidden="true"/>
+                            t-att-title="app.name" t-att-aria-label="app.name" t-att-disabled="!this._isAvailable(app)" t-on-click="() => this.fhSelect(app)">
+                        <i class="oi" t-att-data-icon="this.fhIcon(app)" aria-hidden="true"/>
                         <span t-out="app.name"/>
                     </button>
                     <p t-if="!this.fhApps.length" class="p-3">No matching apps</p>
                 </div>
-                <div class="fh-foot">Construction &amp; MEP</div>
+                <button class="fh-collapse" aria-label="Toggle sidebar" t-on-click="() => this.toggleRail()">
+                    <i class="oi" t-att-data-icon="this.state.fhCompact ? 'left_panel_open' : 'left_panel_close'"/>
+                    <span>Collapse sidebar</span>
+                </button>
             </aside>
         </xpath>
     </t>

@@ -1,4 +1,5 @@
 import { Component, proxy, useProps, onMounted, onWillDestroy, useListener } from "@odoo/owl";
+import { useSetupAction } from "@web/search/action_hook";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
@@ -35,6 +36,15 @@ export class Desk extends Component {
             options: { days: 30, company: 0, owner: 0, team: 0 }, query: "", matches: [],
             loading: false, searchError: false, pending: false, menu: false, selected: "",
             pins: [], saved: [], recent: [], updated: "", active: 0, night: false });
+        const saved = this.props.state;
+        if (saved?.filters) {
+            Object.assign(this.s.options, saved.filters);
+            this.s.tab = saved.tab;
+            this.s.selected = saved.selected;
+        }
+        useSetupAction({
+            getLocalState: () => ({filters: {...this.s.options}, tab: this.s.tab, selected: this.s.selected}),
+        });
         this.seq = 0;
         this.qseq = 0;
         onMounted(() => this.load());
@@ -62,14 +72,14 @@ export class Desk extends Component {
         clearTimeout(this.slowTimer);
         this.slowTimer = setTimeout(() => { this.s.slow = true; }, 3500);
         try {
-            const data = await this.orm.call("fieldhub.desk", "overview", [{...this.s.options}]);
+            const data = await this.orm.call("fieldhub.desk", "overview", [{...this.s.options, recent: this.read("recent", sessionStorage)}]);
             if (seq !== this.seq) return;
             this.s.data = data;
             Object.assign(this.s.options, {company: data.company, team: data.team, owner: data.owner});
             this.key = "fhdesk:" + data.uid + ":" + data.company;
             this.s.pins = this.read("pins");
             this.s.saved = this.read("saved");
-            this.s.recent = this.read("recent", sessionStorage).filter(x => data.targets.some(t => t.model === x.model));
+            this.s.recent = data.recent;
             this.s.night = this.read("night")[0] === true;
             if (!this.tabs.includes(this.s.tab)) this.s.tab = "Today";
             this.s.updated = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -124,6 +134,7 @@ export class Desk extends Component {
         this.save("saved", this.s.saved);
     }
     change(name, ev) {
+        this.resetSearch();
         this.s.options[name] = Number(ev.target.value);
         if (name === "company") this.s.options.team = 0;
         this.s.selected = "";
@@ -218,7 +229,9 @@ export class Desk extends Component {
     list(c, report = false) {
         const views = report ? [[false,"pivot"],[false,"graph"],[false,"list"],[false,"form"]] :
             [[false,"list"],[false,"form"]];
-        return this.launch(c.model, views, {name:c.title, domain:c.domain, context:{...c.context}});
+        if (c.listView) views.find(([id, type]) => type === "list")[0] = c.listView;
+        return this.launch(c.model, views, {name:c.title, domain:c.domain, context:{...c.context},
+            search_view_id: c.searchView ? [c.searchView, "Search"] : false});
     }
     schedule(item, r) {
         return this.launch("mail.activity.schedule", [[false,"form"]], {

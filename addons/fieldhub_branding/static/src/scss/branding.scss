@@ -156,6 +156,14 @@
             button.fh-current { background: #ffffff22; box-shadow: inset 3px 0 var(--fh-accent); color: white; font-weight: 650; }
             .fh-current i, .fh-home i:first-child { color: var(--fh-accent); }
         }
+        .fh-collapse { border-top: 1px solid #ffffff24 !important; color: #b6c8e4 !important; }
+        &:has(.fh-compact) {
+            padding-left: 66px;
+            .fh-rail { width: 66px; padding: 0 7px; }
+            .fh-rail span, .fh-filter, .fh-caption { display: none; }
+            .fh-wordmark, .fh-home, .fh-rail button { justify-content: center; padding-inline: 5px; }
+            .fh-home { margin-bottom: 10px; }
+        }
         .o_list_view > .o_content { padding: 18px; }
         .o_list_renderer { @include fh-glass; }
     }
