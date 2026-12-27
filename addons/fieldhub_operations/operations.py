@@ -53,6 +53,20 @@ class Project(models.Model):
                                  groups='sales_team.group_sale_salesman', readonly=True)
     _one_project = models.Constraint('UNIQUE(fh_lead_id)', 'This opportunity already has a FieldHub project.')
 
+    def action_fh_fabrication(self):
+        self.ensure_one()
+        self.check_access('read')
+        assemblies = self.env['mep.prefab.assembly']
+        orders = self.env['mrp.production']
+        if assemblies.has_access('read'):
+            orders |= assemblies.search([('project_id', '=', self.id)]).manufacturing_order_id
+        if self.env['stock.move'].has_access('read'):
+            moves = self.env['stock.move'].search([
+                ('picking_id.project_id', '=', self.id), ('is_subcontract', '=', True)])
+            orders |= moves._get_subcontract_production()
+        return related_action(self, self.env._('Prefab and subcontract orders'), 'mrp.production',
+                              [('id', 'in', orders.ids)])
+
     def action_fh_jobs(self):
         return related_action(self, self.env._('Recruitment'), 'hr.job',
                               [('fh_project_id', '=', self.id)], fh_project_id=self.id,
@@ -90,6 +104,11 @@ class Project(models.Model):
             if self.env[model].has_access('read'):
                 ids = self.env[model].search([('project_id', '=', self.id)]).ids
                 domains.append([('res_model', '=', model), ('res_id', 'in', ids)])
+        drawings = self.env['fieldhub.drawing']
+        if drawings.has_access('read'):
+            ids = drawings.search([('project_id.native_id', '=', self.id)]).ids
+            domains.append([('res_model', '=', drawings._name), ('res_id', 'in', ids),
+                            ('res_field', '=', 'attachment')])
         from odoo.fields import Domain
         return related_action(self, self.env._('Project files'), 'ir.attachment',
                               list(Domain.OR(domains)), res_model='project.project', res_id=self.id)

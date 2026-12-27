@@ -153,6 +153,8 @@ class Request(models.Model):
         self._lock(('draft', 'submitted', 'stock_checked', 'shortage'))
         if not self.env.user.has_group(WAREHOUSE):
             self.check_access('write')
+        if any(p.state != 'cancel' for p in self.sudo().picking_ids):
+            raise UserError(self.env._('Cancel the open site transfer first.'))
         self._set('cancelled')
 
     def action_check_stock(self):
@@ -203,6 +205,8 @@ class Request(models.Model):
         self._lock(('stock_checked', 'shortage', 'ordered', 'delivered'), WAREHOUSE)
         request = self.sudo()
         company = request.project_id._mep_company()
+        if any(p.state not in ('done', 'cancel') for p in request.picking_ids):
+            raise UserError(self.env._('Finish or cancel the open site transfer first.'))
         source, site = company._mep_supply(), request.project_id._mep_site()
         free, moves = {}, []
         for line in request.line_ids:
@@ -222,13 +226,17 @@ class Request(models.Model):
             'picking_type_id': company._mep_warehouse().int_type_id.id, 'location_id': source.id,
             'location_dest_id': site.id, 'mep_request_id': self.id, 'origin': request.name, 'project_id': request.project_id.id, 'move_ids': moves})
         picking.action_confirm()
+        if self.env.context.get('mep_prepare_dispatch'):
+            picking.action_assign()
+            return dict(type='ir.actions.act_window', res_model='stock.picking',
+                        res_id=picking.id, view_mode='form')
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
             move.picked = True
         picking.with_context(skip_backorder=True).button_validate()
         if picking.state != 'done':
             raise UserError(self.env._('Complete the delivery details (lot or serial) in Inventory.'))
-        request._set('delivered')
+
 
     @api.model
     def _sync_one(self, kind, data):
@@ -254,7 +262,7 @@ class Request(models.Model):
             return {'client_uuid': key, 'status': 'error', 'error': str(e)}
 
     def _after_signature(self):
-        if all(p.is_signed for p in self.picking_ids) and all(l._remaining() <= 0 for l in self.line_ids):
+        if all(p.state == 'cancel' or p.is_signed for p in self.picking_ids) and all(l._remaining() <= 0 for l in self.line_ids):
             self._set('signed')
 
 
@@ -329,6 +337,14 @@ class Picking(models.Model):
         if SIGN & vals.keys() and any(p.sudo().mep_signed_pdf for p in self):
             raise UserError(self.env._('A signed delivery note cannot be changed.'))
         return super().write(vals)
+
+    def _action_done(self):
+        for request in self.sudo().mep_request_id:
+            request._lock(('stock_checked', 'shortage', 'ordered', 'delivered'))
+        result = super()._action_done()
+        for request in self.filtered(lambda p: p.state == 'done').sudo().mep_request_id:
+            request._set('delivered')
+        return result
 
     def _attach_sign(self):
         # Site deliveries get one note, with received quantities, from _mep_sign.

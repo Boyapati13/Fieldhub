@@ -7,6 +7,7 @@ PHASE1 = (
     "auth_password_policy", "auth_timeout",
 )
 OPTIONS = {
+    "construction": ("fieldhub_operations",),
     "web": ("website", "website_blog", "im_livechat", "website_forum"),
     "hiring": ("hr_recruitment", "website_hr_recruitment", "hr_recruitment_survey"),
     "training": ("survey", "website_slides", "website_slides_survey"),

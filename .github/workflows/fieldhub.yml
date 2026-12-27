@@ -50,3 +50,4 @@ jobs:
           fi
           run_server -u fieldhub_operations,fieldhub_mep_field_finance,fieldhub_site,fieldhub_planning,fieldhub_access,fieldhub_branding
           .venv/bin/python odoo-bin shell --db_host=127.0.0.1 --db_user=fieldhub -d fieldhub_test --no-http < .devcontainer/check_rollout.py
+          .venv/bin/python odoo-bin shell --db_host=127.0.0.1 --db_user=fieldhub -d fieldhub_test --no-http < .devcontainer/check_operations.py

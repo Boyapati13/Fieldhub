@@ -117,6 +117,23 @@ class TestMaterialChain(TransactionCase, Chain):
         request.with_user(self.keeper).action_deliver()
         return request.sudo().picking_ids.sorted('id')[-1]
 
+    def test_prepare_dispatch(self):
+        request = self.request()
+        keeper = request.with_user(self.keeper)
+        keeper.action_check_stock()
+        result = keeper.with_context(mep_prepare_dispatch=True).action_deliver()
+        picking = request.sudo().picking_ids
+        self.assertEqual(picking.id, result['res_id'])
+        self.assertEqual(picking.project_id, self.project)
+        self.assertNotEqual(picking.state, 'done')
+        from odoo.exceptions import UserError
+        with self.assertRaises(UserError):
+            keeper.action_deliver()
+        picking.move_ids.picked = True
+        picking.button_validate()
+        self.assertEqual(request.state, 'delivered')
+        self.assertEqual(len(request.sudo().picking_ids), 1)
+
     def test_alternative_quote_tracks_shortage(self):
         request = self.request(qty=15)
         keeper = request.with_user(self.keeper)

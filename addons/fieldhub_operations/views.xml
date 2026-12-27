@@ -1,4 +1,21 @@
 <odoo>
+    <record id="dispatch" model="ir.ui.view">
+        <field name="name">mep.material.request.dispatch</field>
+        <field name="model">mep.material.request</field>
+        <field name="inherit_id" ref="fieldhub_mep_field_finance.mep_request_form"/>
+        <field name="arch" type="xml">
+            <button name="action_deliver" position="before">
+                <button name="action_deliver" string="Prepare dispatch" type="object"
+                        context="{'mep_prepare_dispatch': True}" groups="stock.group_stock_user"
+                        invisible="state not in ('stock_checked', 'shortage', 'ordered', 'delivered')"/>
+            </button>
+        </field>
+    </record>
+    <data noupdate="1">
+        <record id="stock.group_stock_user" model="res.groups">
+            <field name="implied_ids" eval="[Command.link(ref('stock.group_production_lot')), Command.link(ref('stock.group_stock_picking_batch'))]"/>
+        </record>
+    </data>
     <record id="project_operations" model="ir.ui.view">
         <field name="name">project.project.fieldhub.project_operations</field>
         <field name="model">project.project</field>
@@ -7,6 +24,7 @@
             <xpath expr="//sheet" position="inside">
                 <group string="Construction operations" invisible="not id">
                     <field name="fh_lead_id" groups="sales_team.group_sale_salesman" invisible="not fh_lead_id"/>
+                    <button name="action_fh_fabrication" type="object" string="Fabrication orders" groups="mrp.group_mrp_user"/>
                     <button name="action_fh_jobs" type="object" string="Recruitment" groups="hr_recruitment.group_hr_recruitment_user"/>
                     <button name="action_fh_agreements" type="object" string="Supplier agreements" groups="purchase.group_purchase_user"/>
                     <button name="action_fh_costs" type="object" string="Landed costs" groups="stock.group_stock_manager"/>
