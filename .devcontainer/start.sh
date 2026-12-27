@@ -59,7 +59,7 @@ if [[ "$(cat "$state/code-version" 2>/dev/null)" != "$version" ]]; then
   pkill -f 'odoo-bin.*--http-port=8069' || true
   for i in {1..60}; do pgrep -f 'odoo-bin.*--http-port=8069' >/dev/null || break; sleep 1; done
   python odoo-bin "${opts[@]}" --no-http --stop-after-init \
-    -u fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance \
+    -u fieldhub_dashboard,fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance \
     >"$state/update.log" 2>&1 || { tail -40 "$state/update.log"; exit 1; }
   # A new module is not installed by an upgrade, so ask for it.
   python odoo-bin "${opts[@]}" --no-http --stop-after-init -i fieldhub_dashboard \

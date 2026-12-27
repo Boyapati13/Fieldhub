@@ -1,25 +1,39 @@
 .o_fh_dashboard {
-    $navy: #15294d;
-    $orange: #f47b1f;
-    overflow: auto; height: 100%; padding: 20px; background: #f3f5f9; color: $navy;
+    $navy: #15294d; $orange: #f47b1f; $soft: 0 6px 24px rgba(21, 41, 77, .09);
+    overflow: auto; height: 100%; padding: 20px; background: #eef1f7; color: $navy;
     button { font: inherit; color: inherit; text-align: left; border: 0; }
     button:focus-visible { outline: 3px solid $orange; outline-offset: 2px; }
-    h1 { font-size: 1.6rem; margin: 0; } h2 { font-size: 1rem; margin: 0 0 12px; }
-    .fh-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; p { margin: 0; color: #5b6478; } }
-    .fh-action { background: $navy; color: white; border-bottom: 3px solid $orange; border-radius: 8px; padding: 9px 14px; margin: 0 8px 4px 0; }
-    .fh-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .fh-card { background: white; border-radius: 12px; border-left: 4px solid $navy; padding: 14px 16px; box-shadow: 0 1px 3px rgba(21, 41, 77, .12); transition: box-shadow .15s;
-        strong { display: block; font-size: 2rem; line-height: 1.1; } span { color: #5b6478; }
-        &:hover { box-shadow: 0 6px 18px rgba(21, 41, 77, .18); }
-        &.fh-orange { border-left-color: $orange; } &.fh-red { border-left-color: #c03434; } }
-    .fh-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .fh-panel { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(21, 41, 77, .12); }
-    .fh-wide { grid-column: span 2; } .fh-full { grid-column: 1 / -1; }
-    .fh-row { display: block; width: 100%; background: none; padding: 8px 0; border-bottom: 1px solid #edf0f5; }
-    .fh-line { display: flex; justify-content: space-between; gap: 8px; }
-    .fh-muted, .fh-empty { display: block; color: #5b6478; font-size: .9em; }
-    .fh-delay { display: block; color: #c03434; font-size: .9em; }
-    .fh-track { display: block; height: 7px; border-radius: 4px; background: #e8ecf3; margin-top: 5px; overflow: hidden;
-        span { display: block; height: 100%; background: $orange; } }
-    @media (max-width: 900px) { padding: 12px; .fh-grid { grid-template-columns: 1fr; } .fh-wide { grid-column: auto; } }
+    h1 { font-size: 1.8rem; margin: 2px 0; color: white; } h2 { font-size: 1rem; margin: 0 0 14px; }
+    // Blueprint grid on the brand navy.
+    .fh-hero { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; color: white;
+        border-radius: 18px; padding: 26px 28px 64px; border-bottom: 4px solid $orange; p { margin: 0; opacity: .85; }
+        background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 28px),
+                    repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px 28px),
+                    linear-gradient(120deg, $navy, #244a86); }
+    .fh-date { text-transform: uppercase; font-size: .75rem; letter-spacing: .1em; }
+    .fh-action { background: rgba(255,255,255,.14); color: white; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 9px 14px; margin: 0 8px 4px 0;
+        &:first-child { background: $orange; border-color: $orange; } &:hover { filter: brightness(1.12); } }
+    .fh-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: -42px 14px 14px; }
+    .fh-card, .fh-panel { background: white; border-radius: 16px; box-shadow: $soft; animation: fh-rise .35s ease both; }
+    .fh-card { padding: 16px; transition: transform .15s, box-shadow .15s; strong { display: block; font-size: 2.1rem; line-height: 1.1; margin-top: 10px; } > span:last-child { color: #5b6478; }
+        &:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(21,41,77,.18); }
+        .fh-icon { display: inline-flex; padding: 9px; border-radius: 12px; background: rgba(21,41,77,.09);
+            svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } }
+        &.fh-orange .fh-icon { background: rgba(244,123,31,.14); color: $orange; } &.fh-red .fh-icon { background: rgba(192,52,52,.12); color: #c03434; } }
+    .fh-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .fh-panel { padding: 18px; } .fh-wide { grid-column: span 2; } .fh-full { grid-column: 1 / -1; }
+    .fh-row { width: 100%; background: none; padding: 9px 4px; border-bottom: 1px solid #edf0f5; border-radius: 6px; &:not(.fh-line) { display: block; } }
+    button.fh-row:hover { background: #f6f8fc; }
+    .fh-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fh-muted { display: block; color: #5b6478; font-size: .9em; } .fh-delay { display: block; color: #c03434; font-size: .9em; }
+    .fh-track { display: block; height: 8px; border-radius: 4px; background: #e8ecf3; margin-top: 6px; overflow: hidden;
+        span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, $orange, #ffb067); } }
+    .fh-donut { display: block; width: 150px; margin: 0 auto 12px; text { font-size: 7px; font-weight: 700; fill: $navy; } }
+    .fh-legend { padding: 3px 0; i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; } }
+    .fh-bars { display: flex; gap: 8px; height: 190px; > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+        span { width: 100%; max-width: 28px; min-height: 3px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #2f7dd1, $navy); } small { color: #5b6478; margin-top: 4px; } }
+    .fh-pill { background: rgba(192,52,52,.12); color: #c03434; border-radius: 20px; padding: 3px 10px; font-size: .8em; white-space: nowrap; }
+    @keyframes fh-rise { from { opacity: 0; transform: translateY(8px); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    @media (max-width: 900px) { padding: 10px; .fh-grid { grid-template-columns: 1fr; } .fh-wide { grid-column: auto; } .fh-cards { margin-inline: 6px; grid-template-columns: repeat(2, 1fr); } }
 }

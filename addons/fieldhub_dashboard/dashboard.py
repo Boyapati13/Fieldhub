@@ -1,6 +1,7 @@
 from datetime import datetime, time, timedelta
 
 from odoo import api, fields, models
+from odoo.tools.misc import format_date
 
 
 class Dashboard(models.AbstractModel):
@@ -57,6 +58,27 @@ class Dashboard(models.AbstractModel):
                              'date': fields.Date.to_string(log.capture_date), 'workers': log.workers,
                              'note': (log.delays or log.note or '')[:90], 'delayed': bool(log.delays)})
 
+        attention, donut, week = [], [], []
+        if may('fieldhub.site.record'):
+            late = env['fieldhub.site.record'].search(
+                [('state', '=', 'open'), ('due_date', '<', fields.Date.to_string(today))], limit=6, order='due_date')
+            attention = [{'id': r.id, 'ref': r.reference, 'name': r.name, 'days': (today - r.due_date).days,
+                          'project': r.project_id.sudo().name} for r in late]
+            total, turned = sum(k['count'] for k in kinds), 0
+            colours = ['#f47b1f', '#15294d', '#2f7dd1', '#2e9e6b', '#c03434', '#8a63d2', '#c99a1a', '#5b6478']
+            for index, kind in enumerate(kinds):
+                share = 100 * kind['count'] / total
+                donut.append(dict(kind, colour=colours[index % len(colours)], dash='%.2f %.2f' % (share, 100 - share),
+                                  offset='%.2f' % (25 - turned)))
+                turned += share
+        if may('mep.site.capture'):
+            days = [today - timedelta(days=n) for n in range(6, -1, -1)]
+            found = env['mep.site.capture'].search([('state', '=', 'posted'), ('capture_date', '>=', days[0])])
+            totals = {d: sum(found.filtered(lambda c: c.capture_date == d).mapped('workers')) for d in days}
+            top = max(totals.values()) or 1
+            week = [{'day': fields.Date.to_string(d), 'label': format_date(env, d, date_format='EEE'),
+                     'workers': totals[d], 'height': round(100 * totals[d] / top)} for d in days]
+
         actions = []
         if env['mep.project.setup'].has_access('create'):
             actions.append({'label': env._('New project'), 'action': 'fieldhub_mep_field_finance.action_setup'})
@@ -64,5 +86,6 @@ class Dashboard(models.AbstractModel):
             actions.append({'label': env._('New daily log'), 'action': 'fieldhub_mep_field_finance.mep_site_capture_action'})
         if env['mep.material.request'].has_access('create'):
             actions.append({'label': env._('Material requests'), 'action': 'fieldhub_mep_field_finance.action_requests'})
-        return {'name': env.user.name, 'cards': cards, 'kinds': kinds, 'projects': progress, 'logs': logs,
+        return {'today': format_date(env, today, date_format='EEEE d MMMM'), 'attention': attention, 'donut': donut,
+                'week': week, 'total_open': sum(k['count'] for k in kinds), 'name': env.user.name, 'cards': cards, 'kinds': kinds, 'projects': progress, 'logs': logs,
                 'actions': actions}
