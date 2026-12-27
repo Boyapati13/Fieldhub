@@ -35,7 +35,7 @@ export class Desk extends Component {
         this.s = proxy({ data: null, busy: true, slow: false, error: false, tab: "Today",
             options: { days: 30, company: 0, owner: 0, team: 0 }, query: "", matches: [],
             loading: false, searchError: false, pending: false, menu: false, selected: "",
-            pins: [], saved: [], recent: [], updated: "", active: 0, night: false });
+            batch: [], pins: [], saved: [], recent: [], updated: "", active: 0, night: false });
         const saved = this.props.state;
         if (saved?.filters) {
             Object.assign(this.s.options, saved.filters);
@@ -74,6 +74,8 @@ export class Desk extends Component {
         try {
             const data = await this.orm.call("fieldhub.desk", "overview", [{...this.s.options, recent: this.read("recent", sessionStorage)}]);
             if (seq !== this.seq) return;
+            this.s.batch = [];
+            this.resetSearch();
             this.s.data = data;
             Object.assign(this.s.options, {company: data.company, team: data.team, owner: data.owner});
             this.key = "fhdesk:" + data.uid + ":" + data.company;
@@ -111,6 +113,7 @@ export class Desk extends Component {
         this.save("night", [this.s.night]);
     }
     pin(c) {
+        this.s.batch = [];
         const list = this.s.pins;
         this.s.pins = list.includes(c.title) ? list.filter(x => x !== c.title) : [c.title, ...list];
         this.save("pins", this.s.pins);
@@ -149,7 +152,8 @@ export class Desk extends Component {
     get cards() {
         const tab = this.s.tab;
         return this.s.data.cards.filter(c => {
-            if (tab === "Today") return !c.dated && (c.count || this.s.pins.includes(c.title));
+            if (tab === "Today") return this.s.pins.includes(c.title) ||
+                (!c.dated && c.count && !["Internal users","Employee directory","Project margins"].includes(c.title));
             if (tab === "Performance") return c.dated;
             if (tab === "Approvals") return c.level === "approval";
             if (tab === "Pinned") return this.s.pins.includes(c.title);
@@ -159,6 +163,7 @@ export class Desk extends Component {
     }
     get selected() { return this.cards.find(c => c.title === this.s.selected) || this.cards[0]; }
     choose(card) {
+        this.s.batch = [];
         this.s.selected = card.title;
         if (window.innerWidth <= 920) {
             requestAnimationFrame(() => document.querySelector(".fd-detail")?.scrollIntoView({block:"start"}));
@@ -178,7 +183,7 @@ export class Desk extends Component {
         return new Intl.NumberFormat(undefined, c.amount ? { style:"currency", currency:this.s.data.currency,
             maximumFractionDigits: 2 } : {}).format(n);
     }
-    select(tab) { this.s.tab = tab; this.s.selected = ""; }
+    select(tab) { this.s.batch = []; this.s.tab = tab; this.s.selected = ""; }
     resetSearch() {
         clearTimeout(this.timer);
         this.qseq++;
@@ -192,7 +197,7 @@ export class Desk extends Component {
         this.s.loading = true;
         this.timer = setTimeout(async () => {
             try {
-                const rows = await this.orm.call("fieldhub.desk", "find", [q]);
+                const rows = await this.orm.call("fieldhub.desk", "find", [q, this.s.data.company]);
                 if (seq === this.qseq) this.s.matches = rows;
             } catch { if (seq === this.qseq) this.s.searchError = true; }
             finally { if (seq === this.qseq) this.s.loading = false; }
@@ -233,11 +238,19 @@ export class Desk extends Component {
         return this.launch(c.model, views, {name:c.title, domain:c.domain, context:{...c.context},
             search_view_id: c.searchView ? [c.searchView, "Search"] : false});
     }
+    toggleRow(id) {
+        this.s.batch = this.s.batch.includes(id) ? this.s.batch.filter(n => n !== id) : [...this.s.batch, id];
+    }
+    get checkedRows() {
+        return this.selected?.records.filter(r => this.s.batch.includes(r.id)).map(r => r.id) || [];
+    }
     schedule(item, r) {
+        const ids = r ? [r.id] : this.checkedRows;
+        if (!ids.length) return;
         return this.launch("mail.activity.schedule", [[false,"form"]], {
             target:"new", name:"Schedule follow-up",
-            context:{active_model:item.model, active_ids:[r.id], active_id:r.id,
-                default_res_model:item.model, default_user_id:this.s.data.uid}
+            context:{active_model:item.model, active_ids:ids, active_id:ids[0],
+                default_res_model:item.model, default_company_id:this.s.data.company}
         });
     }
     activities() {

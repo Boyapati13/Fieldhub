@@ -51,5 +51,19 @@ except AccessError:
     pass
 else:
     raise AssertionError('Public workspace access')
+batch = project | other
+scheduler = env['mail.activity.schedule'].with_context(
+    active_model=batch._name, active_ids=batch.ids, active_id=project.id).create({
+        'activity_type_id': env.ref('mail.mail_activity_data_todo').id,
+        'activity_user_id': env.uid, 'summary': 'Batch follow-up check'})
+assert scheduler.is_batch_mode
+scheduler.action_schedule_activities()
+assert all('Batch follow-up check' in p.activity_ids.mapped('summary') for p in batch)
+try:
+    desk.find('MEP', -1)
+except AccessError:
+    pass
+else:
+    raise AssertionError('Invalid search company')
 env.cr.rollback()
 print('FieldHub operations checks passed')

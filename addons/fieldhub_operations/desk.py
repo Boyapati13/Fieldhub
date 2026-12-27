@@ -57,8 +57,11 @@ class Desk(models.AbstractModel):
                            create=self.env[model].has_access('create'))
 
     @api.model
-    def find(self, query):
+    def find(self, query, company_id=None):
         roles = self._roles()
+        company = self.env.companies.filtered(lambda c: c.id == (company_id or self.env.company.id))
+        if not company:
+            raise AccessError(self.env._('Select an active company.'))
         query = str(query).strip()[:90]
         results, seen = [], set()
         if len(query) < 2:
@@ -69,7 +72,9 @@ class Desk(models.AbstractModel):
                 continue
             seen.add(model)
             try:
-                for rid, name in self.env[model].name_search(query, limit=4):
+                obj = self.env[model].with_company(company)
+                domain = [('company_id', 'in', [False, company.id])] if 'company_id' in obj._fields else []
+                for rid, name in obj.name_search(query, domain, limit=4):
                     results.append(dict(id=rid, name=name, model=model,
                                         label={'account.move': 'Invoice or bill', 'project.task': 'Task or ticket',
                                                'sale.order': 'Sales'}.get(model, target['label'])))

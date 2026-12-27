@@ -73,7 +73,9 @@
             <div t-if="!this.cards.length" class="fd-panel fd-empty">
               <i class="oi" data-icon="check"/>
               <h3 t-out="this.s.tab === 'Pinned' ? 'Pin a queue for quick access' : 'No items in this view'"/>
-              <p>Browse a work area or adjust your filters.</p>
+              <p t-if="this.s.tab === 'Today'">Open a work area to check its queues. Star the ones you want to monitor here, even when clear.</p>
+              <p t-else="">Browse a work area or adjust your filters.</p>
+              <button t-if="this.s.tab === 'Today' and this.tabs.includes('Performance')" class="fd-main" t-on-click="() => this.select('Performance')">Review performance</button>
             </div>
             <div class="fd-metrics">
               <article t-foreach="this.cards" t-as="card" t-key="card.title" class="fd-panel fd-card" t-att-class="{'fd-chosen': this.selected.title === card.title}">
@@ -100,7 +102,9 @@
               <h2 t-out="item.title"/>
               <p t-out="item.count || item.dated ? item.why : 'No records match this queue. Open the list to check other filters.'"/>
               <p t-if="this.flow" class="fd-flow" t-out="this.flow"/>
+              <button t-if="item.schedule and this.checkedRows.length" class="fd-main" t-on-click="() => this.schedule(item)">Schedule follow-up for <t t-out="this.checkedRows.length"/> selected</button>
               <div class="fd-line" t-foreach="item.records" t-as="r" t-key="r.id">
+              <input type="checkbox" t-if="item.schedule and item.records.length > 1" t-att-aria-label="'Select ' + r.name" t-att-checked="this.s.batch.includes(r.id)" t-on-change="() => this.toggleRow(r.id)"/>
               <button class="fd-record" t-on-click="() => this.record({model:item.model,id:r.id,name:r.name})">
                 <span><b t-out="r.name"/><small t-out="r.notes"/></span><small t-out="r.detail"/><i class="oi" data-icon="chevron_forward"/>
               </button>

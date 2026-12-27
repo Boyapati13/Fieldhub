@@ -66,6 +66,7 @@
     .fd-detail,.fd-activities,.fd-empty { padding: 18px; margin-bottom: 14px; overflow-wrap: anywhere; }
     .fd-flow { font-size: 12px; line-height: 1.65; background: var(--active); padding: 10px; border-radius: 8px; }
     .fd-record { width: 100%; text-align: left; padding: 11px 2px; border-top: 1px solid var(--edge); border-radius: 0; }
+    .fd-line input[type=checkbox] { flex:0 0 17px; width:17px; height:17px; appearance:auto; accent-color:var(--brand); }
     .fd-line { display:flex; gap:5px; align-items:center; }
     .fd-line .fd-record { flex:1; min-width:0; }
     .fd-line > button:last-child:not(:first-child) { color:var(--brand); font-size:12px; }
