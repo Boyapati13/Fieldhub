@@ -77,10 +77,14 @@ if [[ -n "$missing" || "$(cat "$state/code-version" 2>/dev/null)" != "$version" 
     echo 'FieldHub server still running. Aborting upgrade.' >&2
     exit 1
   fi
+  upgrade=fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance
+  if [[ ",$selected," == *,fieldhub_operations,* && ",$missing," != *,fieldhub_operations,* ]]; then
+    upgrade+=,fieldhub_operations
+  fi
   install=()
   if [[ -n "$missing" ]]; then install=(-i "$missing" --without-demo=True); fi
   python odoo-bin "${opts[@]}" --no-http --stop-after-init "${install[@]}" \
-    -u fieldhub_access,fieldhub_branding,fieldhub_planning,fieldhub_site,fieldhub_mep_field_finance \
+    -u "$upgrade" \
     >"$state/update.log" 2>&1 || { tail -40 "$state/update.log"; exit 1; }
   remaining=$(missing_apps)
   if [[ -n "$remaining" ]]; then

@@ -28,6 +28,9 @@ def resolve(selection):
     names = {name.strip() for name in selection.split(",") if name.strip()}
     if unknown := names - allowed:
         raise ValueError("Unknown FieldHub options: " + ", ".join(sorted(unknown)))
+    # Existing construction databases keep their current login policy.
+    if 'fieldhub_operations' in names:
+        return sorted(names.union(PHASE1[:3]))
     return sorted(names.union(PHASE1))
 
 

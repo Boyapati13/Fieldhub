@@ -13,6 +13,10 @@ class TestFieldHubApps(unittest.TestCase):
             "auth_password_policy", "auth_timeout",
         })
 
+    def test_construction_keeps_login_policy(self):
+        self.assertNotIn('auth_timeout', resolve('fieldhub_operations'))
+        self.assertIn('auth_timeout', resolve('fieldhub_operations,auth_timeout'))
+
     def test_additive(self):
         self.assertEqual(resolve("website, survey,website,"), sorted((*PHASE1, "website", "survey")))
         self.assertNotIn("website_sale", resolve("website"))

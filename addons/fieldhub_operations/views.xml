@@ -1,4 +1,9 @@
 <odoo>
+    <template id="login_title" inherit_id="web.login_layout" priority="90">
+        <xpath expr="t[@t-call]" position="attributes">
+            <attribute name="title.f">FieldHub | Construction ERP</attribute>
+        </xpath>
+    </template>
     <record id="dispatch" model="ir.ui.view">
         <field name="name">mep.material.request.dispatch</field>
         <field name="model">mep.material.request</field>

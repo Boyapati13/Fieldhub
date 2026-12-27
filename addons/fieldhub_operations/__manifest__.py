@@ -9,5 +9,6 @@
         'website_slides_survey', 'hr_skills_survey', 'attachment_indexation',
         'repair', 'product_expiry', 'purchase_product_matrix', 'cloud_storage',
     ],
+    'post_init_hook': 'post_init_hook',
     'data': ['views.xml'],
 }

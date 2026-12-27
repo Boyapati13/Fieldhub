@@ -185,7 +185,8 @@ class Request(models.Model):
             by_vendor.setdefault(seller.partner_id, []).append(line)
         company = request.project_id._mep_company()
         orders = self.env['purchase.order'].sudo().with_company(company).create([{
-            'partner_id': vendor.id, 'company_id': company.id, 'origin': request.name, 'project_id': request.project_id.id,
+            'partner_id': vendor.id, 'company_id': company.id, 'origin': request.name,
+            'mep_site_purchase': True, 'project_id': request.project_id.id,
             'order_line': [Command.create({'product_id': l.product_id.id, 'product_qty': l.qty_to_order})
                            for l in lines]} for vendor, lines in by_vendor.items()])
         super(Request, request).write({'purchase_order_ids': [Command.set(orders.ids)]})
@@ -477,6 +478,25 @@ class MoveLine(models.Model):
         return super().write(vals)
 
 
+class PurchaseLine(models.Model):
+    _inherit = 'purchase.order.line'
+
+    @api.depends('order_id.mep_site_purchase')
+    def _compute_analytic_distribution(self):
+        super()._compute_analytic_distribution()
+        # The site capture posts consumption. Keep other analytic dimensions intact.
+        for line in self.filtered(lambda l: l.order_id.mep_site_purchase and l.product_id.type == 'consu'):
+            account = line.order_id.project_id.account_id
+            if not account or not line.analytic_distribution:
+                continue
+            distribution = {}
+            for key, share in line.analytic_distribution.items():
+                remainder = ','.join(i for i in key.split(',') if i != str(account.id))
+                if remainder:
+                    distribution[remainder] = distribution.get(remainder, 0) + share
+            line.analytic_distribution = distribution or False
+
+
 class AlternativeQuote(models.TransientModel):
     _inherit = 'purchase.alternative.create'
 
@@ -485,6 +505,7 @@ class AlternativeQuote(models.TransientModel):
         if self.origin_po_id.project_id:
             for vals in values:
                 vals['project_id'] = self.origin_po_id.project_id.id
+                vals['mep_site_purchase'] = self.origin_po_id.mep_site_purchase
         return values
 
     def action_create_alternative(self):
@@ -507,6 +528,8 @@ class AlternativeQuote(models.TransientModel):
 
 class Order(models.Model):
     _inherit = 'purchase.order'
+
+    mep_site_purchase = fields.Boolean('Cost materials on site consumption', readonly=True, copy=False)
 
     def button_confirm(self):
         res = super().button_confirm()
