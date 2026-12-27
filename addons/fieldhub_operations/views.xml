@@ -1,5 +1,10 @@
 <odoo>
     <function model="res.partner" name="_fh_brand_assistant"/>
+    <template id="fh_public_chat" inherit_id="mail.discuss_public_channel_template">
+        <xpath expr="//title" position="attributes">
+            <attribute name="t-out">title or 'FieldHub'</attribute>
+        </xpath>
+    </template>
     <template id="fh_site_navigation" inherit_id="website.layout">
         <xpath expr="//a[hasclass('o_frontend_to_backend_apps_btn')]" position="attributes">
             <attribute name="title">Open FieldHub apps</attribute>

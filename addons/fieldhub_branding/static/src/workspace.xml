@@ -1,7 +1,7 @@
 <templates xml:space="preserve">
     <t t-inherit="web.NavBar" t-inherit-mode="extension">
         <xpath expr="//nav" position="before">
-            <aside class="fh-rail d-print-none" t-if="!this.ui.isSmall" aria-label="FieldHub applications">
+            <aside class="fh-rail d-print-none" t-if="!this.ui.isSmall and !this.isScopedApp" aria-label="FieldHub applications">
                 <a class="fh-wordmark" href="/fieldhub">
                     <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
                         <path d="M3 28V9L16 2L29 9V28H22V13L16 10L10 13V28Z" fill="#ff9853"/>

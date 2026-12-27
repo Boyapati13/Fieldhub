@@ -57,10 +57,12 @@
 }
 @media (min-width: 880px) {
     .fieldhub-login main:has(> .oe_website_login_container) {
-        flex-direction: row;
+        display: grid;
+        grid-template-columns: repeat(2, 410px);
+        align-content: center;
         .fieldhub-login-brand, .oe_website_login_container {
             width: 410px; height: auto; min-height: 470px;
-            align-self: stretch; margin: auto 0 !important;
+            align-self: stretch; margin: 0 !important;
             display: flex; flex-direction: column; justify-content: center;
         }
         .fieldhub-login-brand {
@@ -75,9 +77,13 @@
         .fh-intro h1 { margin: 24px 0 4px; font-size: 30px; letter-spacing: -.035em; color: white; font-weight: 650; }
         .fh-intro p { font-size: 15px; color: #c9dbf2; margin: 0; }
         .fh-intro img { position: absolute; bottom: 0; left: 0; width: 100%; }
-        .oe_website_login_container { border-radius: 0 24px 24px 0 !important; }
+        .oe_website_login_container { border-radius: 0 24px 24px 0 !important; padding: 28px 36px; }
         .oe_login_form { width: 100%; }
     }
+}
+@media (max-width: 879px) {
+    .fieldhub-login main:has(> .oe_website_login_container) { padding: 32px 16px 48px; }
+    .fieldhub-login .oe_website_login_container { padding: 16px 22px; }
 }
 .fh-rail { display: none; }
 .fieldhub-backend {

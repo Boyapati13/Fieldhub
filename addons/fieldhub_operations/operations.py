@@ -16,6 +16,9 @@ class SystemPartner(models.Model):
 
     @api.model
     def _fh_brand_assistant(self):
+        inbox = self.env.ref('mail.group_mail_notification_type_inbox').with_context(lang='en_US')
+        if inbox.name == 'Receive notifications in Odoo':
+            inbox.name = 'Receive notifications in FieldHub'
         partner = self.env.ref('base.partner_root')
         if partner.name == 'OdooBot':
             partner.with_context(tracking_disable=True).name = 'FieldHub Assistant'
