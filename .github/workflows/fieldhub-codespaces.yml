@@ -1,7 +1,7 @@
 name: FieldHub Codespaces startup
 on:
   push:
-    branches: [fieldhub-codespaces, fieldhub-phase1]
+    branches: [fieldhub-construction, fieldhub-codespaces, fieldhub-phase1]
   workflow_dispatch:
 permissions:
   contents: read

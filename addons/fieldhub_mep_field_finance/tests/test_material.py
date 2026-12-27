@@ -129,6 +129,8 @@ class TestMaterialChain(TransactionCase, Chain):
             'partner_ids': [(6, 0, vendors.ids)],
         }).action_create_alternative()
         alternatives = request.sudo().purchase_order_ids - original
+        self.assertEqual(original.project_id, self.project)
+        self.assertTrue(all(po.project_id == self.project for po in alternatives))
         self.assertEqual(set(alternatives.partner_id.ids), set(vendors.ids))
         self.assertEqual(request.state, 'shortage')
         winner = alternatives[0].with_user(self.buyer)

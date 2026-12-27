@@ -1,0 +1,94 @@
+<odoo>
+    <record id="project_operations" model="ir.ui.view">
+        <field name="name">project.project.fieldhub.project_operations</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Construction operations" invisible="not id">
+                    <field name="fh_lead_id" groups="sales_team.group_sale_salesman" invisible="not fh_lead_id"/>
+                    <button name="action_fh_jobs" type="object" string="Recruitment" groups="hr_recruitment.group_hr_recruitment_user"/>
+                    <button name="action_fh_agreements" type="object" string="Supplier agreements" groups="purchase.group_purchase_user"/>
+                    <button name="action_fh_costs" type="object" string="Landed costs" groups="stock.group_stock_manager"/>
+                    <button name="action_fh_batches" type="object" string="Site transport" groups="stock.group_stock_user"/>
+                    <button name="action_fh_lots" type="object" string="Lots and expiry" groups="stock.group_stock_user"/>
+                    <button name="action_fh_repairs" type="object" string="Service repairs" groups="stock.group_stock_user"/>
+                    <button name="action_fh_files" type="object" string="Search project files" groups="project.group_project_user"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="lead" model="ir.ui.view">
+        <field name="name">crm.lead.fieldhub.lead</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_fh_setup" string="Construction project" type="object"
+                        groups="fieldhub_access.group_master,fieldhub_access.group_company_admin" invisible="type != 'opportunity' or not id"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="setup" model="ir.ui.view">
+        <field name="name">mep.project.setup.fieldhub.setup</field>
+        <field name="model">mep.project.setup</field>
+        <field name="inherit_id" ref="fieldhub_mep_field_finance.setup_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="fh_lead_id" readonly="1" force_save="1" invisible="not fh_lead_id"/>
+            </field>
+        </field>
+    </record>
+    <record id="job" model="ir.ui.view">
+        <field name="name">hr.job.fieldhub.job</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <field name="department_id" position="after">
+                <field name="fh_project_id" groups="hr_recruitment.group_hr_recruitment_user"/>
+            </field>
+        </field>
+    </record>
+    <record id="repair" model="ir.ui.view">
+        <field name="name">repair.order.fieldhub.repair</field>
+        <field name="model">repair.order</field>
+        <field name="inherit_id" ref="repair.view_repair_order_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="fh_service_id" readonly="state in ('done','cancel')"/>
+            </field>
+        </field>
+    </record>
+    <record id="service" model="ir.ui.view">
+        <field name="name">project.task.fieldhub.service</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="fieldhub_planning.task_service_form"/>
+        <field name="arch" type="xml">
+            <button name="action_complete_job" position="before">
+                <button name="action_fh_repairs" type="object" string="Repairs"
+                        groups="stock.group_stock_user" invisible="not fh_service or not id"/>
+            </button>
+        </field>
+    </record>
+    <record id="training" model="ir.ui.view">
+        <field name="name">fieldhub.certificate.fieldhub.training</field>
+        <field name="model">fieldhub.certificate</field>
+        <field name="inherit_id" ref="fieldhub_planning.certificate_list"/>
+        <field name="arch" type="xml">
+            <field name="expiry" position="before">
+                <field name="fh_training_id" groups="hr.group_hr_user" options="{'no_create':True}"
+                       domain="[('employee_id.user_id','=',user_id),('survey_id.certification','=',True)]"/>
+            </field>
+        </field>
+    </record>
+    <record id="search" model="ir.ui.view">
+        <field name="name">ir.attachment.fieldhub.search</field>
+        <field name="model">ir.attachment</field>
+        <field name="inherit_id" ref="base.view_attachment_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="index_content" string="File contents"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

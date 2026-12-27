@@ -183,7 +183,7 @@ class Request(models.Model):
             by_vendor.setdefault(seller.partner_id, []).append(line)
         company = request.project_id._mep_company()
         orders = self.env['purchase.order'].sudo().with_company(company).create([{
-            'partner_id': vendor.id, 'company_id': company.id, 'origin': request.name,
+            'partner_id': vendor.id, 'company_id': company.id, 'origin': request.name, 'project_id': request.project_id.id,
             'order_line': [Command.create({'product_id': l.product_id.id, 'product_qty': l.qty_to_order})
                            for l in lines]} for vendor, lines in by_vendor.items()])
         super(Request, request).write({'purchase_order_ids': [Command.set(orders.ids)]})
@@ -220,7 +220,7 @@ class Request(models.Model):
             raise UserError(self.env._('Nothing available to deliver.'))
         picking = self.env['stock.picking'].with_company(company).create({
             'picking_type_id': company._mep_warehouse().int_type_id.id, 'location_id': source.id,
-            'location_dest_id': site.id, 'mep_request_id': self.id, 'origin': request.name, 'move_ids': moves})
+            'location_dest_id': site.id, 'mep_request_id': self.id, 'origin': request.name, 'project_id': request.project_id.id, 'move_ids': moves})
         picking.action_confirm()
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
@@ -463,6 +463,13 @@ class MoveLine(models.Model):
 
 class AlternativeQuote(models.TransientModel):
     _inherit = 'purchase.alternative.create'
+
+    def _get_alternative_values(self):
+        values = super()._get_alternative_values()
+        if self.origin_po_id.project_id:
+            for vals in values:
+                vals['project_id'] = self.origin_po_id.project_id.id
+        return values
 
     def action_create_alternative(self):
         self.ensure_one()
