@@ -42,7 +42,7 @@
     .fd-tabs button { white-space: nowrap; font-size: 14px; font-weight: 600; }
     .fd-tabs button.fd-on { box-shadow: inset 0 -3px #ec8734; }
     .fd-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(325px, 34%); gap: 20px; align-items: start; }
-    .fd-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(184px,100%),1fr)); gap: 12px; margin-top: 12px; }
+    .fd-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(175px,1fr)); gap: 12px; margin-top: 12px; }
     .fd-card { position: relative; min-width: 0; }
     .fd-chosen { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
     .fd-metric { display: grid; height: 100%; width: 100%; padding: 17px; text-align: left; gap: 4px; }
@@ -55,6 +55,9 @@
     .fd-detail,.fd-activities,.fd-empty { padding: 18px; margin-bottom: 14px; overflow-wrap: anywhere; }
     .fd-flow { font-size: 12px; line-height: 1.65; background: var(--active); padding: 10px; border-radius: 8px; }
     .fd-record { width: 100%; text-align: left; padding: 11px 2px; border-top: 1px solid var(--edge); border-radius: 0; }
+    .fd-line { display:flex; gap:5px; align-items:center; }
+    .fd-line .fd-record { flex:1; min-width:0; }
+    .fd-line > button:last-child:not(:first-child) { color:var(--brand); font-size:12px; }
     .fd-record span { flex: 1; min-width: 0; }
     .fd-record small { display: block; }
     .fd-activities .fd-between button { color: var(--brand); }
@@ -62,7 +65,10 @@
     .fd-empty i { font-size: 30px; color: var(--brand); margin-bottom: 10px; }
     @media (max-width: 920px) {
         .fd-layout { grid-template-columns: minmax(0,1fr); }
-        .fd-layout aside { grid-row: 1; }
+        .fd-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+        .fd-metric { padding: 14px 10px; }
+        .fd-metric small:first-child { padding-right: 22px; }
+        .fd-pin { right: 0; top: 3px; }
         .fd-activities { max-height: 300px; overflow-y: auto; }
         .fd-find { order: 4; flex-basis: 100%; max-width: none; }
         .fd-create { margin-left: auto; }

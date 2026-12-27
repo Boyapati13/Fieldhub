@@ -6,7 +6,7 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 
 const priorities = { risk: 0, approval: 1, work: 2 };
 const focus = {
-    Sales: ["sales", "sales_manager"], Finance: ["finance", "controller", "billing"],
+    "My work": [], Sales: ["sales", "sales_manager"], Finance: ["finance", "controller", "billing"],
     Purchasing: ["buyer", "procurement"], Inventory: ["stock", "warehouse"],
     Projects: ["projects", "pm", "site", "certify"], People: ["people", "hiring", "leave"],
     Manufacturing: ["factory"], Administration: ["admin"], Support: ["projects"],
@@ -147,6 +147,12 @@ export class Desk extends Component {
             || priorities[a.level] - priorities[b.level] || Number(!!b.count) - Number(!!a.count));
     }
     get selected() { return this.cards.find(c => c.title === this.s.selected) || this.cards[0]; }
+    choose(card) {
+        this.s.selected = card.title;
+        if (window.innerWidth <= 920) {
+            requestAnimationFrame(() => document.querySelector(".fd-detail")?.scrollIntoView({block:"start"}));
+        }
+    }
     get flow() { return flows[this.selected?.area] || ""; }
     get creates() { return this.s.data.targets.filter(x => x.create); }
     get subtitle() {
@@ -213,6 +219,13 @@ export class Desk extends Component {
         const views = report ? [[false,"pivot"],[false,"graph"],[false,"list"],[false,"form"]] :
             [[false,"list"],[false,"form"]];
         return this.launch(c.model, views, {name:c.title, domain:c.domain, context:{...c.context}});
+    }
+    schedule(item, r) {
+        return this.launch("mail.activity.schedule", [[false,"form"]], {
+            target:"new", name:"Schedule follow-up",
+            context:{active_model:item.model, active_ids:[r.id], active_id:r.id,
+                default_res_model:item.model, default_user_id:this.s.data.uid}
+        });
     }
     activities() {
         return this.launch("mail.activity", [[false,"list"],[false,"form"]], {name:"My activities",

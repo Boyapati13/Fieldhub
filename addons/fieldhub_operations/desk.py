@@ -31,7 +31,7 @@ TARGETS = [
     ('Transfer', 'stock.picking', 'stock', {}), ('Manufacturing order', 'mrp.production', 'factory', {}),
 ]
 OWNERS = {
-    'project.task': 'user_ids', 'crm.lead': 'user_id', 'sale.order': 'user_id',
+    'sale.report': 'user_id', 'project.task': 'user_ids', 'crm.lead': 'user_id', 'sale.order': 'user_id',
     'purchase.order': 'user_id', 'account.move': 'invoice_user_id',
     'mep.material.request': 'requested_by', 'stock.picking': 'user_id',
     'mrp.production': 'user_id', 'hr.applicant': 'user_id', 'project.project': 'user_id',
@@ -141,7 +141,7 @@ class Desk(models.AbstractModel):
             who = env.uid if mine else owner
             if field and field in obj._fields and who:
                 domain = [*domain, (field, 'in', [who])]
-            if team and model in ('crm.lead', 'sale.order'):
+            if team and model in ('crm.lead', 'sale.order', 'sale.report'):
                 domain = [*domain, ('team_id', '=', team)]
             context = dict(defaults or {}, active_test=not archived, default_company_id=company.id)
             def value(d):
@@ -172,9 +172,15 @@ class Desk(models.AbstractModel):
                             if isinstance(stamp, datetime):
                                 stamp = fields.Datetime.context_timestamp(self, stamp).date()
                             detail = str(stamp or '')
-                        records.append(dict(id=rec.id, name=rec.display_name, detail=detail))
+                        notes = []
+                        if field and field in obj._fields and rec[field]:
+                            notes.append(', '.join(rec[field].mapped('display_name')))
+                        if model == 'account.move' and rec.state == 'posted':
+                            notes.append(f"{rec.amount_residual:,.2f} {rec.currency_id.name}")
+                        records.append(dict(id=rec.id, name=rec.display_name, detail=detail, notes=' · '.join(notes)))
                 cards.append(dict(area=area, title=title, model=model, domain=domain, context=context,
                                   why=why, step=step, count=count, previous=previous, records=records,
+                                  schedule='activity_ids' in obj._fields and obj.has_access('write'),
                                   amount=bool(amount), level=level, owner=bool(field), dated=bool(date)))
             except AccessError:
                 unavailable.append(area)
@@ -197,6 +203,15 @@ class Desk(models.AbstractModel):
             'New support demand over the selected period.', 'Review demand', date='create_date')
         add('projects', 'Projects', 'Tasks completed', 'project.task', [('state', '=', '1_done')],
             'Done tasks by closing date.', 'Review delivery', date='date_end')
+        add('', 'My work', 'My shifts', 'fieldhub.shift',
+            [('workspace_id.company_id', '=', company.id), ('worker_id', '=', env.uid),
+             ('state', '=', 'published'), ('end_at', '>=', now), ('start_at', '<', midnight(today + timedelta(days=7)))],
+            'Published shifts for you in the next seven days.', 'Check schedule', order='start_at asc')
+        add('pm billing owner', 'Projects', 'Project margins', 'fieldhub.secure.project',
+            [('workspace_id.company_id', '=', company.id)], 'Compare budget, actual cost and margin variance on each project.',
+            'Review budgets')
+        add('sales', 'Sales', 'Sales value', 'sale.report', [('state', '=', 'sale')],
+            'Confirmed sales, excluding tax, in company currency.', 'Review customers', date='date', amount='price_subtotal')
         add('sales', 'Sales', 'Stalled opportunities', 'crm.lead',
             [('type', '=', 'opportunity'), ('won_status', '=', 'pending'), ('write_date', '<', now - timedelta(days=14))],
             'No update for at least 14 days.', 'Plan a follow-up', level='risk', order='write_date asc')
@@ -215,6 +230,17 @@ class Desk(models.AbstractModel):
         add('finance', 'Finance', 'Overdue invoices', 'account.move', invoices + [('invoice_date_due', '<', today)],
             'Payment is overdue and a balance remains.', 'Schedule follow-up', level='risk',
             defaults={'default_move_type': 'out_invoice'}, order='invoice_date_due asc')
+        add('finance', 'Finance', 'Over 30 days late', 'account.move',
+            invoices + [('invoice_date_due', '<', today - timedelta(days=30))],
+            'More than 30 days overdue. Check disputes and previous reminders before contacting the customer.',
+            'Review aged debt', level='risk', defaults={'default_move_type': 'out_invoice'}, order='invoice_date_due asc')
+        add('finance', 'Finance', 'Bills due this week', 'account.move',
+            bills + [('invoice_date_due', '>=', today), ('invoice_date_due', '<', today + timedelta(days=7))],
+            'These open supplier balances fall due in the next seven days.', 'Plan cash needs',
+            defaults={'default_move_type': 'in_invoice'}, order='invoice_date_due asc')
+        add('controller', 'Finance', 'Unreconciled transactions', 'account.bank.statement.line',
+            [('is_reconciled', '=', False)], 'These bank transactions still need to be matched.',
+            'Check matching entries')
         for label, kind in [('Draft invoices', 'out_invoice'), ('Draft bills', 'in_invoice')]:
             add('finance', 'Finance', label, 'account.move', [('state', '=', 'draft'), ('move_type', '=', kind)],
                 'Check the partner, lines, taxes and supporting documents before posting.', 'Review drafts',
@@ -247,6 +273,8 @@ class Desk(models.AbstractModel):
             add('stock', 'Inventory', label, 'stock.picking',
                 [('picking_type_id.code', '=', code), ('state', 'not in', ['done', 'cancel'])],
                 'Pending stock movement. Verify quantities and tracking before validation.', 'Review transfer', order='scheduled_date asc')
+        add('stock', 'Inventory', 'Stock movements', 'stock.move',
+            [('state', '=', 'done')], 'Completed stock movements by transfer date.', 'Review movements', date='date')
         add('factory', 'Manufacturing', 'Production orders', 'mrp.production',
             [('state', 'not in', ['done', 'cancel'])], 'Work is not yet complete.', 'Check components')
         add('leave', 'People', 'Time off requests', 'hr.leave', [('state', 'in', ['confirm', 'validate1'])],
@@ -255,6 +283,9 @@ class Desk(models.AbstractModel):
             'Applications created in this period.', 'Review candidates', date='create_date')
         add('people', 'People', 'Employee directory', 'hr.employee', [],
             'Review reporting lines, departments and work contacts.', 'Review departments')
+        add('', 'My work', 'My time off', 'hr.leave',
+            [('employee_id.user_id', '=', env.uid), ('state', 'in', ['confirm', 'validate1'])],
+            'Your requests awaiting a decision.', 'Check requests')
         add('admin', 'Administration', 'Internal users', 'res.users', [('share', '=', False)],
             'Review access when responsibilities change.', 'Review permissions')
         activities = []

@@ -77,7 +77,7 @@
             </div>
             <div class="fd-metrics">
               <article t-foreach="this.cards" t-as="card" t-key="card.title" class="fd-panel fd-card" t-att-class="{'fd-chosen': this.selected.title === card.title}">
-                <button class="fd-metric" t-on-click="() => this.s.selected = card.title" t-att-aria-pressed="this.selected.title === card.title">
+                <button class="fd-metric" t-on-click="() => this.choose(card)" t-att-aria-pressed="this.selected.title === card.title">
                   <small t-out="card.area"/>
                   <strong t-out="this.format(card,card.count)"/>
                   <span t-out="card.title"/>
@@ -98,13 +98,16 @@
             <section t-if="item" class="fd-panel fd-detail">
               <div class="fd-kicker" t-out="item.area"/>
               <h2 t-out="item.title"/>
-              <p t-out="item.why"/>
+              <p t-out="item.count || item.dated ? item.why : 'No records match this queue. Open the list to check other filters.'"/>
               <p t-if="this.flow" class="fd-flow" t-out="this.flow"/>
-              <button class="fd-record" t-foreach="item.records" t-as="r" t-key="r.id" t-on-click="() => this.record({model:item.model,id:r.id,name:r.name})">
-                <span t-out="r.name"/><small t-out="r.detail"/><i class="fa fa-angle-right"/>
+              <div class="fd-line" t-foreach="item.records" t-as="r" t-key="r.id">
+              <button class="fd-record" t-on-click="() => this.record({model:item.model,id:r.id,name:r.name})">
+                <span><b t-out="r.name"/><small t-out="r.notes"/></span><small t-out="r.detail"/><i class="fa fa-angle-right"/>
               </button>
+              <button t-if="item.schedule" t-on-click="() => this.schedule(item,r)" t-att-aria-label="'Schedule follow-up for ' + r.name"><i class="fa fa-calendar-plus-o"/> Follow up</button>
+              </div>
               <div class="fd-controls">
-                <button class="fd-main" t-on-click="() => this.list(item)"><t t-out="item.step"/> <i class="fa fa-arrow-right"/></button>
+                <button class="fd-main" t-on-click="() => this.list(item)"><t t-out="item.count ? item.step : 'Open list'"/> <i class="fa fa-arrow-right"/></button>
                 <button t-if="item.dated" t-on-click="() => this.list(item,true)"><i class="fa fa-bar-chart"/> Analyze</button>
               </div>
             </section>
