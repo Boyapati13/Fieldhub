@@ -26,3 +26,19 @@ class TestDashboard(HttpCase):
             }
             console.error('list did not open');
         })();''', login='dash-boss', ready="document.querySelector('.fh-card') !== null")
+
+    def test_project_filter_and_money(self):
+        project = self.env['project.project'].create({'name': 'Money', 'company_id': self.env.company.id})
+        self.env['mep.boq.line'].create({'project_id': project.id, 'code': 'A', 'description': 'A',
+                                         'contract_qty': 10, 'unit_rate': 100})
+        boss = self.user('dash-money', 'fieldhub_access.group_master', 'project.group_project_manager',
+                         'fieldhub_mep_field_finance.group_mep_finance')
+        data = self.env['fieldhub.dashboard'].with_user(boss).get_data(project.id)
+        self.assertEqual((data['selected'], len(data['position'])), (project.id, 1))
+        self.assertIn('1,000', data['position'][0]['contract'])
+        self.assertIn('1,000', data['totals']['contract'])
+        clerk = self.user('dash-clerk', 'fieldhub_mep_field_finance.group_mep_field_user')
+        project.mep_user_ids = [Command.link(clerk.id)]
+        limited = self.env['fieldhub.dashboard'].with_user(clerk).get_data()
+        self.assertFalse(any(row['cost'] or row['margin'] for row in limited['position']),
+                         'Cost and margin are for finance only')
