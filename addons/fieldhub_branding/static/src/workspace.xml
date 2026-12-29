@@ -3,11 +3,8 @@
         <xpath expr="//nav" position="before">
             <aside class="fh-rail d-print-none" t-att-class="{'fh-compact': this.state.fhCompact}" t-if="!this.ui.isSmall and !this.isScopedApp" aria-label="FieldHub applications">
                 <a class="fh-wordmark" href="/fieldhub">
-                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                        <path d="M3 28V9L16 2L29 9V28H22V13L16 10L10 13V28Z" fill="#ff9853"/>
-                        <path d="M13 16L19 13V28H13Z" fill="white"/>
-                    </svg>
-                    <span>FieldHub</span>
+                    <img src="/web/static/img/fieldhub-192x192.png" width="40" height="40" alt=""/>
+                    <span>Field<b>Hub</b><small>Construction ERP</small></span>
                 </a>
                 <a href="/fieldhub" class="fh-home" aria-label="My projects" title="My projects"><i class="oi" data-icon="folder"/><span>My projects</span></a>
                 <label class="fh-filter">
@@ -17,14 +14,16 @@
                            t-on-input="(ev) => this.state.fhQuery = ev.target.value"
                            t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; this.fhSelect(this.fhApps[0])"/>
                 </label>
-                <div class="fh-caption">Applications</div>
                 <div class="fh-apps">
-                    <button t-foreach="this.fhApps" t-as="app" t-key="app.id"
-                            t-att-class="{'fh-current': this.currentApp?.id === app.id}"
-                            t-att-title="app.name" t-att-aria-label="app.name" t-att-disabled="!this._isAvailable(app)" t-on-click="() => this.fhSelect(app)">
-                        <i class="oi" t-att-data-icon="this.fhIcon(app)" aria-hidden="true"/>
-                        <span t-out="app.name"/>
-                    </button>
+                    <t t-foreach="this.fhGroups" t-as="group" t-key="group.title">
+                        <div class="fh-caption" t-out="group.title"/>
+                        <button t-foreach="group.apps" t-as="app" t-key="app.id"
+                                t-att-class="{'fh-current': this.currentApp?.id === app.id}"
+                                t-att-title="app.name" t-att-aria-label="app.name" t-att-disabled="!this._isAvailable(app)" t-on-click="() => this.fhSelect(app)">
+                            <i class="oi" t-att-data-icon="this.fhIcon(app)" aria-hidden="true"/>
+                            <span t-out="app.name"/>
+                        </button>
+                    </t>
                     <p t-if="!this.fhApps.length" class="p-3">No matching apps</p>
                 </div>
                 <button class="fh-collapse" aria-label="Toggle sidebar" t-on-click="() => this.toggleRail()">

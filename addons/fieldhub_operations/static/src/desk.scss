@@ -87,3 +87,27 @@
         .fd-controls button,.fd-controls select { min-height: 40px; }
     }
 }
+
+// Drawing-office graph paper and the logo colours: navy, orange, ring blue and steel.
+.fh-desk {
+    --navy: #15294d; --orange: #f47b1f; --blue: #2869a8; --steel: #7d8799;
+    --ink: #15294d; --brand: #2869a8; --canvas: #f5f7fb; --minor: #2869a814; --major: #2869a82e;
+    &.fh-night { --ink: #f2f6ff; --brand: #8cc2f5; --canvas: #0f1f3d; --minor: #8cc2f512; --major: #8cc2f526; }
+    background-color: var(--canvas);
+    background-image:
+        linear-gradient(var(--major) 1px, transparent 1px), linear-gradient(90deg, var(--major) 1px, transparent 1px),
+        linear-gradient(var(--minor) 1px, transparent 1px), linear-gradient(90deg, var(--minor) 1px, transparent 1px);
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+    background-attachment: local;
+    h1 { display: inline-block; padding-bottom: 3px; border-bottom: 4px solid var(--orange); }
+    h2 { padding-left: 10px; border-left: 4px solid var(--orange); }
+    button.fd-main { background: var(--navy); border-color: var(--navy); box-shadow: inset 0 -3px var(--orange); }
+    button.fd-main:hover { background: var(--blue); }
+    .fd-tabs button.fd-on { box-shadow: inset 0 -3px var(--orange); color: var(--brand); }
+    .fd-metrics .fd-card { border-top: 4px solid var(--navy); box-shadow: 0 4px 14px #15294d14; }
+    .fd-metrics .fd-card:nth-child(4n+2) { border-top-color: var(--orange); }
+    .fd-metrics .fd-card:nth-child(4n+3) { border-top-color: var(--blue); }
+    .fd-metrics .fd-card:nth-child(4n) { border-top-color: var(--steel); }
+    .fd-metric strong { color: var(--ink); }
+    &.fh-night .fd-metrics .fd-card:nth-child(4n+1) { border-top-color: var(--brand); }
+}

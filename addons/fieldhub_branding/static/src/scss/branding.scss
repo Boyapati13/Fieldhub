@@ -168,3 +168,19 @@
         .o_list_renderer { @include fh-glass; }
     }
 }
+
+// Sidebar: the logo's navy, orange and ring blue over drawing-office graph paper.
+body.fieldhub-backend .fh-rail {
+    background-color: #15294d !important;
+    background-image:
+        linear-gradient(rgba(140, 194, 245, .13) 1px, transparent 1px), linear-gradient(90deg, rgba(140, 194, 245, .13) 1px, transparent 1px),
+        linear-gradient(rgba(140, 194, 245, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(140, 194, 245, .06) 1px, transparent 1px) !important;
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px !important;
+    border-right: 4px solid #f47b1f;
+    .fh-wordmark { gap: 10px; img { background: white; border-radius: 10px; padding: 1px; }
+        b { color: #f47b1f; } small { display: block; font-size: .65rem; letter-spacing: .12em; text-transform: uppercase; color: #9fb4d6; font-weight: 500; } }
+    .fh-caption { color: #f47b1f; border-bottom: 1px solid rgba(140, 194, 245, .22); margin: 12px 8px 6px; padding: 0 0 4px; }
+    .fh-apps button i.oi { color: #8cc2f5; }
+    .fh-apps button.fh-current { background: #2869a8; box-shadow: inset 4px 0 0 #f47b1f; i.oi { color: white; } }
+    .fh-home { border: 1px solid #f47b1f; }
+}
