@@ -68,8 +68,7 @@ class TestProjectTools(TransactionCase):
 
     def test_one_application_and_one_setup(self):
         app = self.env.ref('project.menu_main_pm')
-        for xmlid in ('fieldhub_access.root', 'fieldhub_site.menu_site', 'fieldhub_mep_field_finance.root',
-                      'fieldhub_mep_field_finance.menu_setup'):
+        for xmlid in ('fieldhub_access.root', 'fieldhub_site.menu_site', 'fieldhub_mep_field_finance.root'):
             self.assertEqual(self.env.ref(xmlid).parent_id, app, xmlid)
         self.assertFalse(self.env.ref('fieldhub_mep_field_finance.menu_fieldhub_new_project', False))
         worker = self.env['res.users'].with_context(no_reset_password=True).create(

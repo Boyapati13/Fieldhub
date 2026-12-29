@@ -7,6 +7,7 @@
     'depends': ['web'],
     'data': ['views/branding.xml'],
     'assets': {
+        'web._assets_primary_variables': [('prepend', 'fieldhub_branding/static/src/scss/primary.scss')],
         'web.assets_frontend': ['fieldhub_branding/static/src/scss/branding.scss'],
         'web.assets_backend': [
             'fieldhub_branding/static/src/scss/branding.scss',

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="fieldhub_dashboard.Dashboard">
+        <div class="o_action o_fh_dashboard">
+            <t t-if="this.state.data">
+                <header class="fh-bar">
+                    <h1>Dashboard</h1><span class="fh-muted" t-out="this.state.data.today"/>
+                    <div class="fh-tools">
+                        <select t-if="this.state.data.options.length" aria-label="Project" t-on-change="(ev) => this.load(Number(ev.target.value))">
+                            <option value="0">All projects</option>
+                            <option t-foreach="this.state.data.options" t-as="o" t-key="o.id" t-att-value="o.id" t-att-selected="o.id === this.state.data.selected" t-out="o.name"/>
+                        </select>
+                        <button t-foreach="this.state.data.actions" t-as="a" t-key="a.action" type="button" class="fh-button" t-on-click="() => this.run(a.action)" t-out="a.label"/>
+                    </div>
+                </header>
+                <div class="fh-page">
+                    <div class="fh-strip">
+                        <button t-foreach="this.state.data.cards" t-as="c" t-key="c.key" type="button" class="fh-card" t-att-data-key="c.key" t-on-click="() => this.open(c.model, c.label, c.domain)">
+                            <b t-att-class="c.urgent ? 'fh-urgent' : ''" t-out="c.value"/><span t-out="c.label"/>
+                        </button>
+                    </div>
+                    <section class="fh-box">
+                        <h2>Commercial position</h2>
+                        <p t-if="!this.state.data.position.length" class="fh-empty">No BOQ values to show.</p>
+                        <div t-else="" class="fh-scroll"><table>
+                            <thead><tr><th>Project</th><th>Contract</th><th>of which variations</th><th>Installed</th><th>Certified</th><th>Actual cost</th><th>Margin on installed</th><th>Retention</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="this.state.data.position" t-as="p" t-key="p.id" t-on-click="() => this.record('project.project', p.id)">
+                                    <td><button type="button" t-out="p.name"/><small><t t-out="p.client"/> · <t t-out="p.percent"/>% installed</small></td>
+                                    <td t-out="p.contract"/><td t-out="p.variations ?? '–'"/><td t-out="p.installed"/><td t-out="p.certified"/>
+                                    <td t-out="p.cost ?? '–'"/><td t-att-class="p.loss ? 'fh-urgent' : ''" t-out="p.margin ?? '–'"/><td t-out="p.retention ?? '–'"/>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr><td>Total</td><td t-out="this.state.data.totals.contract"/><td t-out="this.state.data.totals.variations ?? '–'"/><td t-out="this.state.data.totals.installed"/><td t-out="this.state.data.totals.certified"/><td t-out="this.state.data.totals.cost ?? '–'"/><td t-out="this.state.data.totals.margin ?? '–'"/><td t-out="this.state.data.totals.retention ?? '–'"/></tr></tfoot>
+                        </table></div>
+                    </section>
+                    <div class="fh-columns">
+                        <section t-foreach="this.sections" t-as="s" t-key="s.title" class="fh-box">
+                            <h2 t-out="s.title"/>
+                            <p t-if="!s.rows.length" class="fh-empty" t-out="s.empty"/>
+                            <button t-foreach="s.rows" t-as="r" t-key="r.key" type="button" class="fh-item" t-on-click="() => this.record(r.model, r.id)">
+                                <span><t t-out="r.title"/><small t-out="r.detail"/></span><em t-att-class="r.urgent ? 'fh-urgent' : ''" t-out="r.note"/>
+                            </button>
+                        </section>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

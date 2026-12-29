@@ -1,0 +1,26 @@
+.o_fh_dashboard {
+    $ink: #1f2937; $soft: #6b7280; $line: #dee2e6; $navy: #15294d;
+    display: flex; flex-direction: column; overflow: auto; height: 100%; background: #f5f6f8; color: $ink;
+    button, select { font: inherit; color: inherit; }
+    button { border: 0; background: none; text-align: left; padding: 0; }
+    h1 { font-size: 1.15rem; margin: 0; } h2 { font-size: .9rem; font-weight: 600; margin: 0; padding: 10px 14px; border-bottom: 1px solid $line; }
+    small { display: block; color: $soft; font-size: .78rem; font-weight: 400; } .fh-muted { color: $soft; } .fh-empty { color: $soft; padding: 12px 14px; margin: 0; }
+    .fh-urgent { color: #b42318 !important; }
+    .fh-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 16px; background: white; border-bottom: 1px solid $line; }
+    .fh-tools { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    select, .fh-button { border: 1px solid #ced4da; border-radius: 4px; background: white; padding: 5px 12px; width: auto; }
+    .fh-button:first-of-type { background: $navy; border-color: $navy; color: white; }
+    .fh-page { width: 100%; padding: 14px 16px; }
+    .fh-strip, .fh-box { background: white; border: 1px solid $line; border-radius: 4px; }
+    .fh-strip { display: flex; flex-wrap: wrap; margin-bottom: 14px; }
+    .fh-card { flex: 1 1 150px; padding: 8px 14px; border-right: 1px solid $line; b { font-size: 1.2rem; margin-right: 8px; } span { color: $soft; } &:hover { background: #f8f9fa; } }
+    .fh-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 14px; border-bottom: 1px solid $line; text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; } th { font-size: .75rem; font-weight: 600; color: $soft; background: #f8f9fa; }
+    tbody tr { cursor: pointer; &:hover { background: #f1f5fb; } } td button { font-weight: 600; } tfoot td { font-weight: 700; border-bottom: 0; }
+    .fh-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
+    .fh-item { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 14px; border-bottom: 1px solid $line; &:last-child { border: 0; } &:hover { background: #f1f5fb; }
+        span { min-width: 0; } em { font-style: normal; white-space: nowrap; color: $soft; font-size: .82rem; } }
+    @media (max-width: 900px) { .fh-columns { grid-template-columns: 1fr; } .fh-page { padding: 8px; } }
+}
