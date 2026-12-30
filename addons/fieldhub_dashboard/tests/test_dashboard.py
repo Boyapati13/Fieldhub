@@ -42,3 +42,27 @@ class TestDashboard(HttpCase):
         limited = self.env['fieldhub.dashboard'].with_user(clerk).get_data()
         self.assertFalse(any(row['cost'] or row['margin'] for row in limited['position']),
                          'Cost and margin are for finance only')
+
+    def test_project_flow_leads_to_the_next_step(self):
+        boss = self.user('flow-boss', 'fieldhub_access.group_master', 'project.group_project_manager',
+                         'fieldhub_mep_field_finance.group_mep_finance')
+        workspace = self.env['fieldhub.workspace'].create(
+            {'name': 'Flow', 'company_id': self.env.company.id, 'enabled': True})
+        outside = self.env['mep.project.setup'].with_user(boss).create(
+            {'name': 'Private', 'workspace_id': workspace.id, 'partner_id': self.env['res.partner'].create(
+                {'name': 'X'}).id})
+        self.assertEqual(outside.action_create()['tag'], 'display_notification')
+        workspace.admin_ids = [Command.link(boss.id)]
+        client = self.env['res.partner'].create({'name': 'Flow client'})
+        wizard = self.env['mep.project.setup'].with_user(boss).create(
+            {'name': 'Flow', 'workspace_id': workspace.id, 'partner_id': client.id})
+        project = self.env['project.project'].with_user(boss).browse(wizard.action_create()['res_id'])
+        self.assertIn('BOQ', project.fh_next)
+        self.assertEqual(project.action_fh_boq()['res_model'], 'mep.boq.import')
+        log = project.action_fh_logs()
+        self.assertEqual((log['view_mode'], log['context']['default_project_id']), ('form', project.id))
+        self.assertTrue(project.action_fh_documents()['context']['default_package_id'])
+        self.assertEqual(project.action_fh_claims()['context']['default_partner_id'], client.id)
+        self.browser_js('/odoo/action-project.open_view_project_all/%s' % project.id, '''
+            if (document.querySelectorAll('.fh-step').length === 6) console.log('test successful');
+            else console.error('steps missing');''', login='flow-boss', ready="document.querySelector('.fh-step') !== null")

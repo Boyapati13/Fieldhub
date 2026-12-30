@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="project_flow_form" model="ir.ui.view">
+        <field name="name">project.project.fieldhub.flow</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="fh_linked" invisible="1"/><field name="fh_next" invisible="1"/>
+                <div class="fh-flow" invisible="not fh_next">
+                    <div class="fh-steps"><button type="object" name="action_fh_boq" class="fh-step"><span class="fh-no">1</span><span class="fh-name">BOQ</span><field name="fh_boq_count"/></button><button type="object" name="action_fh_documents" class="fh-step"><span class="fh-no">2</span><span class="fh-name">Documents</span><field name="fh_document_count"/></button><button type="object" name="action_fh_logs" class="fh-step"><span class="fh-no">3</span><span class="fh-name">Daily log</span><field name="fh_log_count"/></button><button type="object" name="action_fh_requests" class="fh-step"><span class="fh-no">4</span><span class="fh-name">Materials</span><field name="fh_request_count"/></button><button type="object" name="action_fh_items" class="fh-step"><span class="fh-no">5</span><span class="fh-name">Site items</span><field name="fh_item_count"/></button><button type="object" name="action_fh_claims" class="fh-step"><span class="fh-no">6</span><span class="fh-name">Claims</span><field name="fh_claim_count"/></button></div>
+                    <div class="fh-next"><field name="fh_next" readonly="1"/></div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

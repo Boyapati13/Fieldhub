@@ -68,6 +68,11 @@ class Setup(models.TransientModel):
         if self.env['fieldhub.membership'].has_access('create'):
             self.env['fieldhub.membership'].create([{'project_id': secure.id, 'user_id': u.id, 'role': 'employee',
                                                  'package_ids': [Command.set(packages.ids)]} for u in self.user_ids])
+        # Company projects are private to their administrators, even from the platform administrator.
+        if not native.with_env(self.env).has_access('read'):
+            return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+                'type': 'success', 'sticky': True, 'next': {'type': 'ir.actions.act_window_close'},
+                'message': self.env._('%s was created. Only the administrators of this company can open it.', self.name)}}
         return {'type': 'ir.actions.act_window', 'res_model': 'project.project', 'res_id': native.id,
                 'view_mode': 'form', 'views': [(False, 'form')]}
 

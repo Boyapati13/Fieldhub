@@ -82,6 +82,7 @@ class TestProjectTools(TransactionCase):
         master = self.env['res.users'].with_context(no_reset_password=True).create(
             {'name': 'Platform', 'login': 'platform', 'group_ids': [Command.set(
                 [self.env.ref('fieldhub_access.group_master').id])]})
+        self.workspace.admin_ids = [Command.link(master.id)]
         wizard = self.env['mep.project.setup'].with_user(master).create(values)
         project = self.env['project.project'].browse(wizard.action_create()['res_id'])
         grant = self.env['fieldhub.membership'].search([('user_id', '=', worker.id)])

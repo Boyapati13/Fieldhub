@@ -1,0 +1,10 @@
+.fh-flow {
+    margin: 10px 16px 0; background: white; border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden;
+    .fh-steps { display: flex; flex-wrap: wrap; }
+    .fh-step { flex: 1 1 140px; display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: white; border: 0; border-right: 1px solid #dee2e6; border-bottom: 3px solid transparent; color: #15294d;
+        &:hover, &:focus-visible { border-bottom-color: #f47b1f; background: #f5f7fb; }
+        .fh-no { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #15294d; color: white; font-size: .75rem; }
+        .fh-name { font-weight: 600; } .o_field_widget { margin: 0 0 0 auto !important; width: auto !important; color: #6b7280; } }
+    .fh-next { padding: 8px 14px; background: #fff7ef; border-top: 1px solid #dee2e6; .o_field_widget { width: 100% !important; margin: 0 !important; } }
+    @media (max-width: 700px) { margin: 8px; .fh-step { flex-basis: 50%; border-bottom: 1px solid #dee2e6; } }
+}
