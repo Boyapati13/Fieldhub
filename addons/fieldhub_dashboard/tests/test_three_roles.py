@@ -1,6 +1,7 @@
 import json
 
 from odoo import Command, fields
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, tagged
 from odoo.tools.binary import BinaryBytes
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -49,6 +50,43 @@ class TestThreeRoles(AccountTestInvoicingCommon, HttpCase):
         env['fieldhub.drawing'].with_user(office).create({
             'package_id': package.id, 'number': 'M-1', 'title': 'Layout', 'revision': 'A',
             'attachment': BinaryBytes(b'drawing'), 'attachment_name': 'm1.txt'})
+
+        # The assigned worker can read the project, but no prices and no changes.
+        mine = env['project.project'].with_user(worker).browse(project.id)
+        self.assertEqual(mine.read(['name'])[0]['name'], 'E2E Plant room')
+        for field in ('mep_contract_value', 'mep_retention_percent'):
+            with self.assertRaises(AccessError):
+                mine.read([field])
+        with self.assertRaises(AccessError):
+            env['mep.boq.line'].with_user(worker).browse(boq.id).read(['unit_rate'])
+        with self.assertRaises(AccessError):
+            mine.write({'name': 'Changed'})
+        with self.assertRaises(AccessError):
+            env['project.project'].with_user(client).browse(project.id).read(['name'])
+        self.browser_js('/odoo/action-project.open_view_project_all/%s' % project.id, '''
+            if (document.querySelectorAll('.fh-step').length === 5) console.log('test successful');
+            else console.error('flow steps: ' + document.querySelectorAll('.fh-step').length);''',
+            login='e2e-worker', ready="document.querySelector('.fh-step') !== null")
+
+        # The company administrator adds a new site worker without any help.
+        boss = self.person('e2e-boss', 'fieldhub_access.group_company_admin')
+        workspace.admin_ids = [Command.link(boss.id)]
+        secure_project = env['fieldhub.secure.project'].search([('native_id', '=', project.id)])
+        form = env['mep.staff.add'].with_user(boss).create({'name': 'New Fitter', 'email': 'New.Fitter@example.com',
+            'workspace_id': workspace.id, 'project_ids': [Command.set(secure_project.ids)]})
+        form.action_create()
+        hired = env['res.users'].search([('login', '=', 'new.fitter@example.com')])
+        self.assertIn('token=', form.setup_link)
+        self.assertEqual((hired.share, hired.company_ids, hired in project.sudo().mep_user_ids),
+                         (False, env.company, True))
+        self.assertFalse(hired.has_group('base.group_system') or hired.has_group('fieldhub_access.group_company_admin'))
+        self.assertTrue(env['project.project'].with_user(hired).browse(project.id).read(['name']))
+        with self.assertRaises(UserError):
+            env['mep.staff.add'].with_user(boss).create({'name': 'Dup', 'email': 'e2e-office@example.com',
+                                                         'workspace_id': workspace.id}).action_create()
+        with self.assertRaises(AccessError):
+            env['mep.staff.add'].with_user(worker).create({'name': 'No', 'email': 'no@example.com',
+                                                           'workspace_id': workspace.id})
 
         # 2. Worker asks for material from the phone app; storekeeper delivers; worker signs.
         product = env['product.product'].create({'name': 'E2E valve', 'type': 'consu', 'is_storable': True,

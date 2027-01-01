@@ -73,6 +73,24 @@ class Project(models.Model):
     workspace_id = fields.Many2one('fieldhub.workspace', required=True, ondelete='restrict')
     native_id = fields.Many2one('project.project', required=True, ondelete='restrict')
     _unique_project = models.Constraint('UNIQUE(native_id)', 'Project already linked.')
+    has_staff_grant = fields.Boolean(compute='_compute_staff_grant', search='_search_staff_grant')
+
+    def _staff_projects(self):
+        # Office and site staff only: portal accounts never read the native project.
+        if self.env.user.share:
+            return self.browse()
+        return self.env['fieldhub.membership']._current().project_id
+
+    @api.depends_context('uid', 'allowed_company_ids')
+    def _compute_staff_grant(self):
+        mine = self._staff_projects()
+        for project in self:
+            project.has_staff_grant = project in mine
+
+    def _search_staff_grant(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        return [('id', 'in', self._staff_projects().ids)]
     has_my_grant = fields.Boolean(compute='_compute_my_grant', search='_search_my_grant')
 
     @api.depends_context('uid', 'allowed_company_ids')

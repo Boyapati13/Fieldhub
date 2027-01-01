@@ -127,10 +127,20 @@ class Membership(models.Model):
                  ('role', 'in', ['employee', 'manager'])], limit=1)
             if granted and not user.share:
                 project.mep_user_ids = [Command.link(user_id)]
+                # Private projects are readable only by the users listed here.
+                if user not in project.allowed_internal_user_ids:
+                    project.allowed_internal_user_ids = [Command.link(user_id)]
                 user.group_ids = [Command.link(self.env.ref(x).id) for x in (
                     'fieldhub_access.group_field_user', 'fieldhub_mep_field_finance.group_mep_field_user')]
             elif not granted:
                 project.mep_user_ids = [Command.unlink(user_id)]
+                if user in project.allowed_internal_user_ids:
+                    project.allowed_internal_user_ids = [Command.unlink(user_id)]
+
+    @api.model
+    def _mep_sync_all(self):
+        """Apply existing grants after an upgrade."""
+        self.sudo().search([])._mep_sync_team()
 
     @api.model_create_multi
     def create(self, vals_list):

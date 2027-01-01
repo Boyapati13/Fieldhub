@@ -16,7 +16,8 @@ class Project(models.Model):
     _inherit = 'project.project'
     mep_site_address = fields.Char('Site address')
     mep_contract_ref = fields.Char('Contract reference')
-    mep_contract_value = fields.Float('BOQ value', compute='_mep_value', compute_sudo=True)
+    mep_contract_value = fields.Float('BOQ value', compute='_mep_value', compute_sudo=True,
+                                     groups='fieldhub_mep_field_finance.group_mep_field_approver,project.group_project_manager')
 
     @api.depends('mep_boq_ids.contract_amount')
     def _mep_value(self):
@@ -149,7 +150,8 @@ class BoqImport(models.TransientModel):
 
 class Variation(models.Model):
     _inherit = 'fieldhub.site.record'
-    client_value = fields.Monetary('Agreed price to client', currency_field='company_currency_id', copy=False)
+    client_value = fields.Monetary('Agreed price to client', currency_field='company_currency_id', copy=False,
+                                   groups='fieldhub_mep_field_finance.group_mep_field_approver,project.group_project_manager')
     mep_boq_line_id = fields.Many2one('mep.boq.line', string='Contract line', readonly=True, copy=False)
 
     def write(self, vals):

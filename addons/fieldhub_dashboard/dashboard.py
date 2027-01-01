@@ -24,13 +24,15 @@ class Dashboard(models.AbstractModel):
 
 
         # Money is only added up within the current company, so currencies never mix.
+        prices = env.user.has_group('fieldhub_mep_field_finance.group_mep_field_approver') \
+            or env.user.has_group('project.group_project_manager')
         projects = env['project.project']
         if may('project.project'):
             domain = [('company_id', '=', company.id)]
-            if may('mep.boq.line') and may('fieldhub.site.record'):
+            if prices and may('mep.boq.line') and may('fieldhub.site.record'):
                 linked = env['fieldhub.site.record'].search([]).project_id.sudo().native_id
                 domain += ['|', ('mep_boq_ids', '!=', False), ('id', 'in', linked.ids)]
-            elif may('mep.boq.line'):
+            elif prices and may('mep.boq.line'):
                 domain += [('mep_boq_ids', '!=', False)]
             projects = projects.search(domain, order='name')
         options = [{'id': p.id, 'name': p.name} for p in projects]
@@ -120,7 +122,8 @@ class Dashboard(models.AbstractModel):
     def _position(self, projects, may, money):
         """Money per project. A column is None when this user may not see it."""
         env = self.env
-        if not may('mep.boq.line'):
+        if not (may('mep.boq.line') and (env.user.has_group('fieldhub_mep_field_finance.group_mep_field_approver')
+                                        or env.user.has_group('project.group_project_manager'))):
             return [], {}
         finance = env.user.has_group('fieldhub_mep_field_finance.group_mep_finance')
         rows, sums = [], dict.fromkeys(['contract', 'variations', 'installed', 'certified', 'cost', 'margin',

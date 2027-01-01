@@ -21,7 +21,7 @@ class Project(models.Model):
     _inherit = 'project.project'
     mep_user_ids = fields.Many2many('res.users', 'mep_project_user_rel', string='MEP site team')
     mep_boq_ids = fields.One2many('mep.boq.line', 'project_id')
-    mep_retention_percent = fields.Float('Default retention %', default=5)
+    mep_retention_percent = fields.Float('Default retention %', default=5, groups='fieldhub_mep_field_finance.group_mep_field_approver,project.group_project_manager')
 
 
 class Stage(models.Model):

@@ -23,3 +23,5 @@ buy_mep_material_request_line,mep.material.request.line buy,mep.material.request
 admin_setup,Project setup admin,mep.project.setup,fieldhub_access.group_company_admin,cru,"[('create_uid','=',user.id)]"
 master_setup,Project setup master,mep.project.setup,fieldhub_access.group_master,cru,"[('create_uid','=',user.id)]"
 boq_import,BOQ upload,mep.boq.import,fieldhub_mep_field_finance.group_mep_field_approver,cru,"[('create_uid','=',user.id)]"
+admin_staff,Add employee admin,mep.staff.add,fieldhub_access.group_company_admin,cru,"[('create_uid','=',user.id)]"
+master_staff,Add employee master,mep.staff.add,fieldhub_access.group_master,cru,"[('create_uid','=',user.id)]"
